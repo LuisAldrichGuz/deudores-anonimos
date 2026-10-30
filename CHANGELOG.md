@@ -35,6 +35,18 @@ tres y de una paleta verde a un neutro oscuro.
 - **Caché de producción por capas**: un año e `immutable` para lo que lleva hash,
   30 días para los iconos, y `no-cache` para el `index.html`, el service worker y
   el manifiesto — los tres que deciden si el usuario ve una versión nueva.
+- **Pegar el JSON en vez de elegir un archivo**: en el celular el selector de
+  archivo es lo que falla (muchos gestores de Android no reconocen un `.json`),
+  así que ahora hay un cuadro para pegarlo, en bienvenida y en ajustes.
+
+### Corrigió
+
+- **La barra de deuda pagada contaba también las ya liquidadas**: el porcentaje
+  sólo subía y no decía nada de la situación actual; ahora cuenta sólo las
+  deudas vivas, y el total histórico pasó a su propia tarjeta en Estadísticas.
+- **Las fuentes se bloqueaban por la CSP**: Vite las incrustaba como `data:` por
+  ser pequeñas, y `font-src 'self'` las rechazaba sin avisar; ahora salen como
+  archivo aparte, cacheado por su hash.
 
 ### Salió
 
