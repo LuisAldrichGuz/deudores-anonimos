@@ -14,6 +14,7 @@ import { diasEntre } from '../../shared/finanzas/fechas'
 import { pesos, porcentaje } from '../../shared/formato/moneda'
 import { ACENTO } from '../../app/tema'
 import { AroDeProgreso } from '../../shared/ui/AroDeProgreso'
+import { CasillaDato } from '../../shared/ui/CasillaDato'
 import { Medidor } from '../../shared/ui/Medidor'
 import { Vacio } from '../../shared/ui/Vacio'
 import { FilaDeDeuda } from './FilaDeDeuda'
@@ -37,8 +38,21 @@ export default function PantallaResumen() {
   }
 
   const dias = Math.max(1, diasEntre(v.ventana.inicio, v.ventana.fin) + 1)
-  const fijos = v.grupos.find((g) => g.grupo === 'fijo')?.subtotal ?? 0
-  const deudas = v.grupos.find((g) => g.grupo === 'deuda')?.subtotal ?? 0
+  // Tarjeta y préstamo se comparan aparte de fijos: así se ve de un vistazo
+  // cuánto de lo comprometido es tarjeta (revolvente, sube y baja) y cuánto
+  // es préstamo a plazo (el coche, ya sabes cuándo se acaba).
+  const COLOR_DE: Record<'fijo' | 'tarjeta' | 'prestamo', string> = {
+    fijo: ACENTO.gastado, tarjeta: ACENTO.alerta, prestamo: 'secondary.main',
+  }
+  // Con tres cajas en vez de dos ya no cabe «Gastos fijos» sin cortarse: aquí
+  // el nombre va corto, el largo se queda para cuando el grupo tiene toda la
+  // tarjeta para él solo (más abajo).
+  const CORTO_DE: Record<'fijo' | 'tarjeta' | 'prestamo', string> = {
+    fijo: 'Fijos', tarjeta: 'Tarjetas', prestamo: 'Préstamos',
+  }
+  const comparables = (['fijo', 'tarjeta', 'prestamo'] as const)
+    .map((grupo) => ({ grupo, subtotal: v.grupos.find((g) => g.grupo === grupo)?.subtotal ?? 0 }))
+    .filter((c) => c.subtotal > 0)
 
   return (
     <Stack spacing={1.75}>
@@ -78,27 +92,20 @@ export default function PantallaResumen() {
         </CardContent>
       </Card>
 
-      {/* Fijos contra deudas: son dos cosas distintas cuando toca apretar. */}
-      {(fijos > 0 || deudas > 0) && (
-        <Stack direction="row" spacing={1.25} className="sube" style={{ animationDelay: '.14s' }}>
-          <Card sx={{ flex: 1 }}>
-            <CardContent sx={{ p: 1.75, '&:last-child': { pb: 1.75 } }}>
-              <Medidor
-                izquierda="Fijos" derecha={pesos(fijos)} alto={4} retraso={0.5}
-                porcentaje={v.total > 0 ? (fijos / v.total) * 100 : 0}
-                color={ACENTO.gastado}
-              />
-            </CardContent>
-          </Card>
-          <Card sx={{ flex: 1 }}>
-            <CardContent sx={{ p: 1.75, '&:last-child': { pb: 1.75 } }}>
-              <Medidor
-                izquierda="Deudas" derecha={pesos(deudas)} alto={4} retraso={0.58}
-                porcentaje={v.total > 0 ? (deudas / v.total) * 100 : 0}
-                color={ACENTO.alerta}
-              />
-            </CardContent>
-          </Card>
+      {/* Fijos, tarjetas y préstamos: tres cosas distintas cuando toca apretar.
+          En caja angosta (tres en fila) no cabe un rótulo y una cifra codo a
+          codo sin cortarse — por eso aquí no es un `Medidor`, es la misma
+          casilla apilada que usa Estadísticas. */}
+      {comparables.length > 0 && (
+        <Stack direction="row" spacing={1.25} className="sube" style={{ animationDelay: '.14s' }}
+          sx={{ '& > *': { flex: 1, minWidth: 0 } }}>
+          {comparables.map((c, i) => (
+            <CasillaDato key={c.grupo}
+              titulo={CORTO_DE[c.grupo]} valor={pesos(c.subtotal)}
+              barra={v.total > 0 ? (c.subtotal / v.total) * 100 : 0}
+              color={COLOR_DE[c.grupo]} retraso={0.5 + i * .08}
+            />
+          ))}
         </Stack>
       )}
 

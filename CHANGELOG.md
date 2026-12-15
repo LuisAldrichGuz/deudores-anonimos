@@ -2,6 +2,30 @@
 
 Qué entró y qué salió en cada versión.
 
+## 2.1.0 — 2026-12-14
+
+Tarjeta y préstamo dejan de verse como un solo cajón de «Deudas»: hasta ahora
+se sumaban juntos y no había forma de saber cuánto era de cuál — el pendiente
+exacto para quien está por meter un préstamo nuevo (un coche, por ejemplo) y
+quiere verlo aparte de sus tarjetas.
+
+### Entró
+
+- **Resumen por tipo**: en la portada, Fijos, Tarjetas y Préstamos son tres
+  cajas aparte en vez de un «Deudas» que mezclaba tarjeta con préstamo.
+- **Desglose del gasto fijo por categoría** en Estadísticas, igual que ya
+  existía para la deuda: ahí se ve cuánto cuestan de verdad las suscripciones,
+  aparte de la renta y los servicios.
+- `CasillaDato`: la cifra con rótulo y barra que ya usaba Estadísticas pasó a
+  compartida — la fila nueva de tres cajas se truncaba con `Medidor`, pensado
+  para una sola caja ancha, no tres angostas.
+
+### Corrigió
+
+- **El reparto de la deuda y el ratio deuda/ingreso de Estadísticas sólo
+  contaban préstamos**: una tarjeta con saldo no entraba en esa cuenta, así
+  que el % de deuda salía más sano de lo que era.
+
 ## 2.0.0 — 2026-09-12
 
 Rediseño completo y un modelo de deuda nuevo. La app pasó de cinco pantallas a

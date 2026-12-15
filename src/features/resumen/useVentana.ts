@@ -12,17 +12,21 @@ import type { Unidad, Ventana } from '../../shared/finanzas/ventanas'
    avance de cada deuda y la barra global. Si un número se calculara contra
    `hoy`, la pantalla mezclaría dos momentos distintos y nadie notaría cuál. */
 
-export type Grupo = 'fijo' | 'deuda' | 'ahorro'
+// Tarjeta y préstamo van SEPARADOS a propósito: son deudas distintas (la de
+// la tarjeta sube y baja con lo que gastas, la del préstamo —el coche, por
+// ejemplo— ya está fija), y antes de esto se enseñaban juntas en un solo
+// cajón «Deudas» sin forma de saber cuánto era de cuál.
+export type Grupo = 'fijo' | 'tarjeta' | 'prestamo' | 'ahorro'
 
 const GRUPO_DE: Record<TipoEvento, Grupo> = {
-  fijo: 'fijo', tarjeta: 'deuda', prestamo: 'deuda', ahorro: 'ahorro', corte: 'deuda',
+  fijo: 'fijo', tarjeta: 'tarjeta', prestamo: 'prestamo', ahorro: 'ahorro', corte: 'tarjeta',
 }
 
 export const TITULO_DE: Record<Grupo, string> = {
-  fijo: 'Gastos fijos', deuda: 'Deudas', ahorro: 'Ahorro',
+  fijo: 'Gastos fijos', tarjeta: 'Tarjetas', prestamo: 'Préstamos', ahorro: 'Ahorro',
 }
 
-const ORDEN: Grupo[] = ['fijo', 'deuda', 'ahorro']
+const ORDEN: Grupo[] = ['fijo', 'tarjeta', 'prestamo', 'ahorro']
 
 export function useVentana(datos: Datos) {
   const [unidad, setUnidad] = useState<Unidad>('quincena')

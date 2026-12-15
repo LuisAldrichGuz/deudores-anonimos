@@ -10,7 +10,7 @@ import InsightsRounded from '@mui/icons-material/InsightsRounded'
 import { useAlmacen } from '../../shared/almacen/Almacen'
 import { historicoDeDeuda, resumenDeDeuda } from '../../shared/finanzas/amortizacion'
 import {
-  fechaDeLibertad, pagosHechos, proximasEnCaer, proyeccionMensual, repartoDeDeuda,
+  fechaDeLibertad, pagosHechos, proximasEnCaer, proyeccionMensual, repartoDeDeuda, repartoDePorCategoria,
 } from '../../shared/finanzas/estadisticas'
 import { esSalida, eventosEnRango, costoMensual, totalDe } from '../../shared/finanzas/compromisos'
 import { saldoDe } from '../../shared/finanzas/plazos'
@@ -23,6 +23,7 @@ import { ACENTO } from '../../app/tema'
     que ninguna rebanada pesa más que otra por su color. */
 const TONOS = ['#B39A7D', '#A5A07C', '#94A585', '#89A88E', '#88A69C', '#87A2A9']
 import { AroDeProgreso } from '../../shared/ui/AroDeProgreso'
+import { CasillaDato } from '../../shared/ui/CasillaDato'
 import { Vacio } from '../../shared/ui/Vacio'
 import { GraficaDeProyeccion } from './GraficaDeProyeccion'
 
@@ -41,16 +42,24 @@ export default function PantallaEstadisticas() {
     const ingresoMes = ingresoEnVentana(datos.perfil, mes)
     const deuda = resumenDeDeuda(datos, ref)
     const historico = historicoDeDeuda(datos, ref)
+    // Lo que de verdad sale al mes por deber dinero: préstamos vivos Y
+    // tarjetas con saldo. Antes esta cuenta sólo miraba préstamos, así que el
+    // «deuda / ingreso» salía bien aunque la tarjeta se estuviera comiendo
+    // medio sueldo.
     const pagoDeudaMensual = datos.prestamos
       .filter((p) => saldoDe(p, ref) > 0)
       .reduce((t, p) => t + p.pagoMensual, 0)
+      + datos.tarjetas
+        .filter((t) => t.saldo > 0)
+        .reduce((t, c) => t + c.pagoMensual, 0)
     const fijoMensual = datos.fijos.reduce((t, f) => t + costoMensual(f), 0)
     const libertad = fechaDeLibertad(datos, ref)
     const proyeccion = proyeccionMensual(datos, ref)
     const reparto = repartoDeDeuda(datos, ref)
+    const categorias = repartoDePorCategoria(datos)
 
     return {
-      delMes, ingresoMes, deuda, historico, pagoDeudaMensual, fijoMensual, libertad, proyeccion, reparto,
+      delMes, ingresoMes, deuda, historico, pagoDeudaMensual, fijoMensual, libertad, proyeccion, reparto, categorias,
       pagos: pagosHechos(datos, ref),
       proximas: proximasEnCaer(datos, ref).slice(0, 4),
       activas: datos.prestamos.filter((p) => saldoDe(p, ref) > 0).length,
@@ -129,22 +138,22 @@ export default function PantallaEstadisticas() {
       {/* Rejilla de cifras */}
       <Box className="sube" style={{ animationDelay: '.18s' }}
         sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 1.25 }}>
-        <Dato titulo="Deuda / ingreso"
+        <CasillaDato titulo="Deuda / ingreso"
           valor={porcentaje(s.ingresoMes > 0 ? (s.pagoDeudaMensual / s.ingresoMes) * 100 : 0)}
           pie="sano por debajo de 30"
           barra={s.ingresoMes > 0 ? (s.pagoDeudaMensual / s.ingresoMes) * 100 : 0}
           color={ACENTO.gastado} />
-        <Dato titulo="Gasto fijo / ingreso"
+        <CasillaDato titulo="Gasto fijo / ingreso"
           valor={porcentaje(s.ingresoMes > 0 ? (s.fijoMensual / s.ingresoMes) * 100 : 0)}
           pie="renta y servicios"
           barra={s.ingresoMes > 0 ? (s.fijoMensual / s.ingresoMes) * 100 : 0}
           color={ACENTO.libre} />
-        <Dato titulo="Pagado desde siempre" valor={pesos(s.historico.pagada)} color={ACENTO.libre}
+        <CasillaDato titulo="Pagado desde siempre" valor={pesos(s.historico.pagada)} color={ACENTO.libre}
           pie={`de ${pesos(s.historico.original)} en ${datos.prestamos.length} deudas`} />
-        <Dato titulo="Ya liquidadas" valor={String(s.liquidadas)} pie={`quedan ${s.activas} activas`} />
-        <Dato titulo="Pagos hechos" valor={`${s.pagos.hechos} / ${s.pagos.totales}`}
+        <CasillaDato titulo="Ya liquidadas" valor={String(s.liquidadas)} pie={`quedan ${s.activas} activas`} />
+        <CasillaDato titulo="Pagos hechos" valor={`${s.pagos.hechos} / ${s.pagos.totales}`}
           pie={`faltan ${s.pagos.restantes}`} />
-        <Dato titulo="Te queda al día"
+        <CasillaDato titulo="Te queda al día"
           valor={pesos(Math.max(0, (s.ingresoMes - s.delMes) / s.diasDelMes))}
           pie="lo que sobra este mes" />
       </Box>
@@ -178,6 +187,33 @@ export default function PantallaEstadisticas() {
         </Card>
       )}
 
+      {/* En qué se va tu gasto fijo — aquí es donde se ve lo que de verdad
+          cuestan las suscripciones, sin mezclarse con la renta. */}
+      {s.categorias.length > 0 && (
+        <Card className="sube" style={{ animationDelay: '.27s' }}>
+          <CardContent>
+            <Typography variant="overline" color="text.disabled" sx={{ display: 'block', mb: 2 }}>
+              En qué se va tu gasto fijo
+            </Typography>
+            <Stack direction="row" spacing="2px" sx={{ height: 10, borderRadius: 999, overflow: 'hidden' }}>
+              {s.categorias.map((c, i) => (
+                <Box key={c.categoria} className="crece" style={{ animationDelay: `${0.56 + i * 0.06}s` }}
+                  sx={{ flex: c.monto, bgcolor: TONOS[i % TONOS.length] }} />
+              ))}
+            </Stack>
+            <Stack spacing={1.25} sx={{ mt: 2 }}>
+              {s.categorias.map((c, i) => (
+                <Stack key={c.categoria} direction="row" spacing={1.25} sx={{ alignItems: 'center' }}>
+                  <Box sx={{ width: 8, height: 8, borderRadius: .5, flexShrink: 0, bgcolor: TONOS[i % TONOS.length] }} />
+                  <Typography variant="body2" noWrap sx={{ flex: 1, minWidth: 0 }}>{c.nombre}</Typography>
+                  <Typography variant="body2" className="cifras" color="text.secondary">{pesos(c.monto)}</Typography>
+                </Stack>
+              ))}
+            </Stack>
+          </CardContent>
+        </Card>
+      )}
+
       {/* Las buenas noticias */}
       {s.proximas.length > 0 && (
         <Card className="sube" style={{ animationDelay: '.3s' }}>
@@ -203,33 +239,5 @@ export default function PantallaEstadisticas() {
         </Card>
       )}
     </Stack>
-  )
-}
-
-function Dato({ titulo, valor, pie, barra, color }: {
-  titulo: string
-  valor: string
-  pie?: string
-  barra?: number
-  color?: string
-}) {
-  return (
-    <Card>
-      <CardContent sx={{ p: 1.75, '&:last-child': { pb: 1.75 } }}>
-        <Typography variant="overline" color="text.disabled" sx={{ display: 'block', fontSize: '.625rem' }}>
-          {titulo}
-        </Typography>
-        <Typography className="cifras" sx={{ fontSize: '1.25rem', fontWeight: 700, color: color ?? 'text.primary', my: .5 }}>
-          {valor}
-        </Typography>
-        {barra !== undefined && (
-          <Box sx={{ height: 3, borderRadius: 999, bgcolor: 'action.disabledBackground', overflow: 'hidden', mb: .75 }}>
-            <Box className="crece" style={{ animationDelay: '.7s' }}
-              sx={{ height: '100%', width: `${Math.min(100, barra)}%`, bgcolor: color ?? 'text.primary' }} />
-          </Box>
-        )}
-        {pie && <Typography variant="caption" color="text.disabled">{pie}</Typography>}
-      </CardContent>
-    </Card>
   )
 }

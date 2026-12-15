@@ -9,6 +9,23 @@ export type FrecuenciaIngreso = 'mensual' | 'quincenal' | 'semanal'
 export type CategoriaFija =
   | 'renta' | 'servicios' | 'suscripcion' | 'transporte' | 'salud' | 'educacion' | 'otro'
 
+/** El nombre que se enseña de cada categoría, en el orden en que se ofrecen
+    en el formulario. Vive aquí, junto al tipo, porque lo usan dos sitios
+    (el formulario de gastos fijos y el desglose de Estadísticas) y un
+    tercer lugar inventando su propio texto es como se desincroniza. */
+export const CATEGORIAS_FIJAS: { valor: CategoriaFija; texto: string }[] = [
+  { valor: 'renta', texto: 'Renta o hipoteca' },
+  { valor: 'servicios', texto: 'Servicios (luz, agua, internet)' },
+  { valor: 'suscripcion', texto: 'Suscripciones' },
+  { valor: 'transporte', texto: 'Transporte y coche' },
+  { valor: 'salud', texto: 'Salud' },
+  { valor: 'educacion', texto: 'Educación' },
+  { valor: 'otro', texto: 'Otro' },
+]
+
+export const NOMBRE_CATEGORIA: Record<CategoriaFija, string> =
+  Object.fromEntries(CATEGORIAS_FIJAS.map((c) => [c.valor, c.texto])) as Record<CategoriaFija, string>
+
 export type Perfil = {
   /** Lo que cae en la cuenta CADA VEZ que te pagan, no al mes. */
   ingreso: number

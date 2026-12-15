@@ -1,5 +1,6 @@
-import type { Datos, Prestamo } from '../almacen/datos'
-import { esSalida, eventosEnRango, totalDe } from './compromisos'
+import type { CategoriaFija, Datos, Prestamo } from '../almacen/datos'
+import { NOMBRE_CATEGORIA } from '../almacen/datos'
+import { costoMensual, esSalida, eventosEnRango, totalDe } from './compromisos'
 import { diasEnMes, hoy, sumarMeses } from './fechas'
 import { avanceDe, fechaDePago, saldoDe } from './plazos'
 import { mesesParaLiquidar } from './amortizacion'
@@ -47,10 +48,16 @@ export function proyeccionMensual(datos: Datos, ref = hoy(), topeMeses = 24) {
   return meses
 }
 
-/** En qué está repartida la deuda que falta, de mayor a menor. */
+/** En qué está repartida la deuda que falta, de mayor a menor.
+
+    ⚠️ Van tarjetas y préstamos juntos a propósito: aquí la pregunta es «en
+    qué está mi dinero», no «qué tipo de deuda es cada quién» —eso ya lo
+    distingue el Resumen—, así que una tarjeta que debe más que el coche
+    tiene que salir primero. */
 export function repartoDeDeuda(datos: Datos, ref = hoy()) {
-  return datos.prestamos
-    .map((p) => ({ id: p.id, nombre: p.nombre, falta: saldoDe(p, ref) }))
+  const prestamos = datos.prestamos.map((p) => ({ id: p.id, nombre: p.nombre, falta: saldoDe(p, ref) }))
+  const tarjetas = datos.tarjetas.map((t) => ({ id: t.id, nombre: t.nombre, falta: t.saldo }))
+  return [...prestamos, ...tarjetas]
     .filter((d) => d.falta > 0)
     .sort((a, b) => b.falta - a.falta)
 }
@@ -71,6 +78,21 @@ export function proximasEnCaer(datos: Datos, ref = hoy()) {
     }))
     .filter((d): d is typeof d & { fin: Date } => d.fin !== null)
     .sort((a, b) => a.fin.getTime() - b.fin.getTime())
+}
+
+/** En qué se va tu gasto fijo cada mes, por categoría — renta, servicios,
+    suscripciones… —, de mayor a menor. Es el mismo trato que `repartoDeDeuda`:
+    sin esto, «suscripciones» vive escondido dentro de una lista junto con la
+    renta y nadie nota cuánto suma de verdad. */
+export function repartoDePorCategoria(datos: Datos) {
+  const porCategoria = new Map<CategoriaFija, number>()
+  for (const f of datos.fijos) {
+    porCategoria.set(f.categoria, (porCategoria.get(f.categoria) ?? 0) + costoMensual(f))
+  }
+  return [...porCategoria]
+    .map(([categoria, monto]) => ({ categoria, nombre: NOMBRE_CATEGORIA[categoria], monto }))
+    .filter((c) => c.monto > 0)
+    .sort((a, b) => b.monto - a.monto)
 }
 
 /** Cuántos pagos llevas hechos y cuántos faltan, en todas las deudas juntas. */

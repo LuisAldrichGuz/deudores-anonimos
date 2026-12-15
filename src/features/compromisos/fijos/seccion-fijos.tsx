@@ -12,23 +12,13 @@ import ReceiptLongRounded from '@mui/icons-material/ReceiptLongRounded'
 import EditRounded from '@mui/icons-material/EditRounded'
 
 import type { CategoriaFija, Fijo, FrecuenciaGasto } from '../../../shared/almacen/datos'
-import { nuevoId } from '../../../shared/almacen/datos'
+import { CATEGORIAS_FIJAS, nuevoId } from '../../../shared/almacen/datos'
 import { costoMensual } from '../../../shared/finanzas/compromisos'
 import { useAlmacen } from '../../../shared/almacen/Almacen'
 import { MESES } from '../../../shared/finanzas/fechas'
 import { pesos } from '../../../shared/formato/moneda'
 import { CampoDinero, CampoDiaDelMes } from '../../../shared/ui/CamposNumericos'
 import type { DefinicionSeccion } from '../SeccionCrud'
-
-const CATEGORIAS: { valor: CategoriaFija; texto: string }[] = [
-  { valor: 'renta', texto: 'Renta o hipoteca' },
-  { valor: 'servicios', texto: 'Servicios (luz, agua, internet)' },
-  { valor: 'suscripcion', texto: 'Suscripciones' },
-  { valor: 'transporte', texto: 'Transporte y coche' },
-  { valor: 'salud', texto: 'Salud' },
-  { valor: 'educacion', texto: 'Educación' },
-  { valor: 'otro', texto: 'Otro' },
-]
 
 const FRECUENCIAS: { valor: FrecuenciaGasto; texto: string }[] = [
   { valor: 'mensual', texto: 'Cada mes' },
@@ -138,7 +128,7 @@ export const SECCION_FIJOS: DefinicionSeccion<Fijo> = {
       )}
       <TextField select label="Categoría" value={valor.categoria}
         onChange={(e) => alCambiar((f) => ({ ...f, categoria: e.target.value as CategoriaFija }))}>
-        {CATEGORIAS.map((c) => <MenuItem key={c.valor} value={c.valor}>{c.texto}</MenuItem>)}
+        {CATEGORIAS_FIJAS.map((c) => <MenuItem key={c.valor} value={c.valor}>{c.texto}</MenuItem>)}
       </TextField>
     </>
   ),
