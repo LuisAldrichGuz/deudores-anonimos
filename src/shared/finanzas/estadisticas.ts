@@ -48,18 +48,23 @@ export function proyeccionMensual(datos: Datos, ref = hoy(), topeMeses = 24) {
   return meses
 }
 
-/** En qué está repartida la deuda que falta, de mayor a menor.
-
-    ⚠️ Van tarjetas y préstamos juntos a propósito: aquí la pregunta es «en
-    qué está mi dinero», no «qué tipo de deuda es cada quién» —eso ya lo
-    distingue el Resumen—, así que una tarjeta que debe más que el coche
-    tiene que salir primero. */
-export function repartoDeDeuda(datos: Datos, ref = hoy()) {
-  const prestamos = datos.prestamos.map((p) => ({ id: p.id, nombre: p.nombre, categoria: p.categoria, falta: saldoDe(p, ref) }))
-  const tarjetas = datos.tarjetas.map((t) => ({ id: t.id, nombre: t.nombre, categoria: t.categoria, falta: t.saldo }))
-  return [...prestamos, ...tarjetas]
-    .filter((d) => d.falta > 0)
-    .sort((a, b) => b.falta - a.falta)
+/** En qué está repartida la deuda que falta, por categoría — «Tarjeta de
+    mamá», «Auto»…—, de mayor a menor. Van tarjetas y préstamos juntos: la
+    categoría ya dice de qué tipo es cada una, así que separarlas de nuevo
+    aquí sería la misma pregunta dos veces. Lo sin categoría se agrupa aparte
+    en vez de desaparecer: una deuda sin etiquetar sigue siendo deuda. */
+export function repartoDeudaPorCategoria(datos: Datos, ref = hoy()) {
+  const porCategoria = new Map<string, number>()
+  const anota = (categoria: string | undefined, monto: number) => {
+    if (monto <= 0) return
+    const clave = categoria ?? 'Sin categoría'
+    porCategoria.set(clave, (porCategoria.get(clave) ?? 0) + monto)
+  }
+  for (const p of datos.prestamos) anota(p.categoria, saldoDe(p, ref))
+  for (const t of datos.tarjetas) anota(t.categoria, t.saldo)
+  return [...porCategoria]
+    .map(([categoria, monto]) => ({ categoria, monto }))
+    .sort((a, b) => b.monto - a.monto)
 }
 
 /** Las que caen primero y cuánto liberan al caer. Es el calendario de buenas
@@ -81,10 +86,11 @@ export function proximasEnCaer(datos: Datos, ref = hoy()) {
 }
 
 /** En qué se va tu gasto fijo cada mes, por categoría — renta, servicios,
-    suscripciones… —, de mayor a menor. Es el mismo trato que `repartoDeDeuda`:
-    sin esto, «suscripciones» vive escondido dentro de una lista junto con la
-    renta y nadie nota cuánto suma de verdad. */
-export function repartoDePorCategoria(datos: Datos) {
+    suscripciones… —, de mayor a menor. Es el mismo trato que
+    `repartoDeudaPorCategoria`: sin esto, «suscripciones» vive escondido
+    dentro de una lista junto con la renta y nadie nota cuánto suma de
+    verdad. */
+export function repartoFijoPorCategoria(datos: Datos) {
   const porCategoria = new Map<CategoriaFija, number>()
   for (const f of datos.fijos) {
     porCategoria.set(f.categoria, (porCategoria.get(f.categoria) ?? 0) + costoMensual(f))

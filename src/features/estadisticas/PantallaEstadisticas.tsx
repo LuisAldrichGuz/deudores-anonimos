@@ -10,7 +10,7 @@ import InsightsRounded from '@mui/icons-material/InsightsRounded'
 import { useAlmacen } from '../../shared/almacen/Almacen'
 import { historicoDeDeuda, resumenDeDeuda } from '../../shared/finanzas/amortizacion'
 import {
-  fechaDeLibertad, pagosHechos, proximasEnCaer, proyeccionMensual, repartoDeDeuda, repartoDePorCategoria,
+  fechaDeLibertad, pagosHechos, proximasEnCaer, proyeccionMensual, repartoDeudaPorCategoria, repartoFijoPorCategoria,
 } from '../../shared/finanzas/estadisticas'
 import { esSalida, eventosEnRango, costoMensual, totalDe } from '../../shared/finanzas/compromisos'
 import { saldoDe } from '../../shared/finanzas/plazos'
@@ -42,21 +42,21 @@ export default function PantallaEstadisticas() {
     const ingresoMes = ingresoEnVentana(datos.perfil, mes)
     const deuda = resumenDeDeuda(datos, ref)
     const historico = historicoDeDeuda(datos, ref)
-    // Lo que de verdad sale al mes por deber dinero: préstamos vivos Y
-    // tarjetas con saldo. Antes esta cuenta sólo miraba préstamos, así que el
-    // «deuda / ingreso» salía bien aunque la tarjeta se estuviera comiendo
-    // medio sueldo.
-    const pagoDeudaMensual = datos.prestamos
-      .filter((p) => saldoDe(p, ref) > 0)
-      .reduce((t, p) => t + p.pagoMensual, 0)
-      + datos.tarjetas
-        .filter((t) => t.saldo > 0)
-        .reduce((t, c) => t + c.pagoMensual, 0)
+    // Lo que de verdad sale ESTE mes por deber dinero: tarjetas y préstamos,
+    // leído del mismo calendario de eventos que arma el resto de la pantalla.
+    // ⚠️ Nunca sumar `pagoMensual` a mano: ese campo es el abono NORMAL de
+    // una deuda que se repite, pero un pago de liquidación a plazos (un solo
+    // abono, como pagar el resto del coche de un jalón) lo guarda igual de
+    // grande — sumarlo así lo cuenta como si saliera TODOS los meses y el
+    // ratio se dispara a cientos por ciento el mes que no le toca.
+    const pagoDeudaMensual = totalDe(
+      eventosEnRango(datos, mes.inicio, mes.fin).filter((e) => e.tipo === 'tarjeta' || e.tipo === 'prestamo'),
+    )
     const fijoMensual = datos.fijos.reduce((t, f) => t + costoMensual(f), 0)
     const libertad = fechaDeLibertad(datos, ref)
     const proyeccion = proyeccionMensual(datos, ref)
-    const reparto = repartoDeDeuda(datos, ref)
-    const categorias = repartoDePorCategoria(datos)
+    const reparto = repartoDeudaPorCategoria(datos, ref)
+    const categorias = repartoFijoPorCategoria(datos)
 
     return {
       delMes, ingresoMes, deuda, historico, pagoDeudaMensual, fijoMensual, libertad, proyeccion, reparto, categorias,
@@ -158,7 +158,9 @@ export default function PantallaEstadisticas() {
           pie="lo que sobra este mes" />
       </Box>
 
-      {/* En qué está la deuda */}
+      {/* En qué está la deuda, por categoría — el total de «Tarjeta de mamá»
+          contra el de «Auto», no cada compra por separado: eso ya se ve en
+          Pagos, y mezclado con las demás no dejaba filtrar cuánto era de qué. */}
       {s.reparto.length > 0 && (
         <Card className="sube" style={{ animationDelay: '.24s' }}>
           <CardContent>
@@ -167,26 +169,18 @@ export default function PantallaEstadisticas() {
             </Typography>
             <Stack direction="row" spacing="2px" sx={{ height: 10, borderRadius: 999, overflow: 'hidden' }}>
               {s.reparto.map((d, i) => (
-                <Box key={d.id} className="crece" style={{ animationDelay: `${0.5 + i * 0.06}s` }}
-                  sx={{ flex: d.falta, bgcolor: TONOS[i % TONOS.length] }} />
+                <Box key={d.categoria} className="crece" style={{ animationDelay: `${0.5 + i * 0.06}s` }}
+                  sx={{ flex: d.monto, bgcolor: TONOS[i % TONOS.length] }} />
               ))}
             </Stack>
             <Stack spacing={1.25} sx={{ mt: 2 }}>
-              {s.reparto.slice(0, 5).map((d, i) => (
-                <Stack key={d.id} direction="row" spacing={1.25} sx={{ alignItems: 'center' }}>
+              {s.reparto.map((d, i) => (
+                <Stack key={d.categoria} direction="row" spacing={1.25} sx={{ alignItems: 'center' }}>
                   <Box sx={{ width: 8, height: 8, borderRadius: .5, flexShrink: 0, bgcolor: TONOS[i % TONOS.length] }} />
-                  <Stack direction="row" spacing={1} sx={{ alignItems: 'baseline', flex: 1, minWidth: 0 }}>
-                    <Typography variant="body2" noWrap sx={{ minWidth: 0 }}>{d.nombre}</Typography>
-                    {d.categoria && (
-                      <Typography variant="caption" color="text.disabled" noWrap>{d.categoria}</Typography>
-                    )}
-                  </Stack>
-                  <Typography variant="body2" className="cifras" color="text.secondary">{pesos(d.falta)}</Typography>
+                  <Typography variant="body2" noWrap sx={{ flex: 1, minWidth: 0 }}>{d.categoria}</Typography>
+                  <Typography variant="body2" className="cifras" color="text.secondary">{pesos(d.monto)}</Typography>
                 </Stack>
               ))}
-              {s.reparto.length > 5 && (
-                <Typography variant="caption" color="text.disabled">y {s.reparto.length - 5} más</Typography>
-              )}
             </Stack>
           </CardContent>
         </Card>

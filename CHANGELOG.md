@@ -2,6 +2,23 @@
 
 Qué entró y qué salió en cada versión.
 
+## 2.2.1 — 2026-12-14
+
+### Corrigió
+
+- **«Deuda / ingreso» contaba un pago de liquidación como si saliera TODOS
+  los meses**: sumaba a mano el `pagoMensual` de cada préstamo vivo, y ese
+  campo en un pago único (liquidar el resto de un financiamiento de un
+  jalón) guarda el monto COMPLETO — con eso puesto, el ratio se iba a
+  cientos por ciento el mes que no tocaba. Ahora sale del mismo calendario
+  de eventos que usa el resto de la pantalla, así que sólo cuenta en el mes
+  en que de verdad cae.
+- **«En qué está tu deuda» ahora agrupa por categoría** («Auto», «Tarjeta de
+  mamá»…) en vez de listar cada compra: antes el color de cada barra no
+  decía a qué correspondía y no había forma de ver el total de un tipo de
+  deuda filtrado del resto. `repartoDeDeuda` se volvió
+  `repartoDeudaPorCategoria`.
+
 ## 2.2.0 — 2026-12-14
 
 Separar tarjeta de préstamo no bastaba: dentro de «Préstamos» seguía sin
