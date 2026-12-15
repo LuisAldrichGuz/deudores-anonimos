@@ -11,11 +11,15 @@ import { pesos } from '../formato/moneda'
     `AroDeProgreso` pero repetida una vez por rebanada, con un offset que
     arranca donde terminó la anterior. */
 export function RuedaDeCategorias({
-  partes, tamano = 148, grosor = 18,
+  partes, tamano = 148, grosor = 18, totalEnCentro = true,
 }: {
   partes: { categoria: string; monto: number }[]
   tamano?: number
   grosor?: number
+  /** El peso total en el centro del círculo. Se apaga cuando ya hay ese
+      mismo número escrito arriba, en la misma tarjeta — repetirlo ahí sería
+      el mismo dato dos veces. */
+  totalEnCentro?: boolean
 }) {
   const total = partes.reduce((s, p) => s + p.monto, 0)
   const radio = (tamano - grosor) / 2
@@ -45,11 +49,13 @@ export function RuedaDeCategorias({
             transform={`rotate(-90 ${tamano / 2} ${tamano / 2})`}
           />
         ))}
-        <Box component="text" x={tamano / 2} y={tamano / 2 + 6} textAnchor="middle"
-          sx={(t) => ({ fill: t.palette.text.primary, fontFamily: '"JetBrains Mono Variable", monospace', fontWeight: 700 })}
-          fontSize={tamano * 0.14}>
-          {pesos(total)}
-        </Box>
+        {totalEnCentro && (
+          <Box component="text" x={tamano / 2} y={tamano / 2 + 6} textAnchor="middle"
+            sx={(t) => ({ fill: t.palette.text.primary, fontFamily: '"JetBrains Mono Variable", monospace', fontWeight: 700 })}
+            fontSize={tamano * 0.14}>
+            {pesos(total)}
+          </Box>
+        )}
       </Box>
 
       <Stack spacing={1} sx={{ width: '100%' }}>
@@ -58,6 +64,9 @@ export function RuedaDeCategorias({
             <Box sx={{ width: 10, height: 10, borderRadius: .5, flexShrink: 0, bgcolor: r.color }} />
             <Typography variant="body2" noWrap sx={{ flex: 1, minWidth: 0 }}>{r.categoria}</Typography>
             <Typography variant="body2" className="cifras" color="text.secondary">{pesos(r.monto)}</Typography>
+            <Typography variant="caption" className="cifras" color="text.disabled" sx={{ width: 36, textAlign: 'right' }}>
+              {total > 0 ? Math.round((r.monto / total) * 100) : 0}%
+            </Typography>
           </Stack>
         ))}
       </Stack>

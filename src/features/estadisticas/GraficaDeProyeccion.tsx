@@ -6,6 +6,19 @@ import { MESES } from '../../shared/finanzas/fechas'
 import { pesos } from '../../shared/formato/moneda'
 import { ACENTO } from '../../app/tema'
 
+/** El mes solo («dic») se confunde en cuanto la gráfica pasa de doce
+    columnas y un «ene» puede ser éste o el del año que sigue. Se desempata
+    poniendo el año en la primera columna y en cada enero — el resto se
+    queda corto porque ya quedó claro en cuál año va. */
+function etiquetaDeMes(f: Date, i: number): string {
+  // Con año, el mes se corta a 2 letras — a este tamaño de columna, 5
+  // caracteres («dic26») ya no entraban completos y se veían con «…».
+  if (i === 0 || f.getMonth() === 0) {
+    return `${MESES[f.getMonth()].slice(0, 2)}${String(f.getFullYear()).slice(2)}`
+  }
+  return MESES[f.getMonth()].slice(0, 3)
+}
+
 /* El degradado de la columna más alta a la más baja: del tono de «gastado» al
    de «libre». Es una tabla y no una interpolación en oklch porque el color
    acaba en un `bgcolor` de MUI, que lo parsea. */
@@ -50,7 +63,7 @@ export function GraficaDeProyeccion({ meses }: { meses: { fecha: Date; total: nu
             key={m.fecha.toISOString()} variant="caption" noWrap
             sx={{ flex: 1, minWidth: 0, textAlign: 'center', color: 'text.disabled', fontSize: '.5625rem' }}
           >
-            {i % paso === 0 ? MESES[m.fecha.getMonth()].slice(0, 3) : ' '}
+            {i % paso === 0 ? etiquetaDeMes(m.fecha, i) : ' '}
           </Typography>
         ))}
       </Stack>

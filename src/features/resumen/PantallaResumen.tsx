@@ -17,10 +17,17 @@ import { ACENTO } from '../../app/tema'
 import { AroDeProgreso } from '../../shared/ui/AroDeProgreso'
 import { CasillaDato } from '../../shared/ui/CasillaDato'
 import { Medidor } from '../../shared/ui/Medidor'
+import { RuedaDeCategorias } from '../../shared/ui/RuedaDeCategorias'
 import { Vacio } from '../../shared/ui/Vacio'
 import { FilaDeDeuda } from './FilaDeDeuda'
 import { SelectorDePeriodo } from './SelectorDePeriodo'
 import { TITULO_DE, useVentana } from './useVentana'
+
+/** Cómo se nombra la ventana actual en una frase — «esta quincena», «este
+    año»… — para el total destacado de una tarjeta filtrada. */
+const ESTA: Record<'semana' | 'quincena' | 'mes' | 'año', string> = {
+  semana: 'esta semana', quincena: 'esta quincena', mes: 'este mes', año: 'este año',
+}
 
 export default function PantallaResumen() {
   const { datos } = useAlmacen()
@@ -106,6 +113,17 @@ export default function PantallaResumen() {
             </Box>
           </Stack>
         </CardContent>
+
+        {/* El mismo panel: el % gastado arriba, el reparto por categoría
+            abajo. Sin el total en el centro de la rueda — ya está arriba,
+            en «Comprometido», y repetirlo ahí sería el mismo dato dos
+            veces. */}
+        {v.porCategoria.length > 0 && (
+          <CardContent sx={{ pt: 0 }}>
+            <Divider sx={{ mb: 2.5 }} />
+            <RuedaDeCategorias partes={v.porCategoria} totalEnCentro={false} />
+          </CardContent>
+        )}
       </Card>
 
       {/* El filtro: «¿cuándo le toca a Mamá esta quincena?» sin repasar las
@@ -125,6 +143,22 @@ export default function PantallaResumen() {
             />
           ))}
         </Stack>
+      )}
+
+      {/* El número exacto que vas a transferir o repartir — nunca a ojo
+          sumando las cajas de abajo. El ahorro no entra: eso no se lo das
+          a nadie, se lo apartas a ti. */}
+      {filtro && (
+        <Card className="sube" style={{ animationDelay: '.12s' }} sx={{ borderColor: 'primary.main' }}>
+          <CardContent sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+            <Typography variant="overline" color="text.disabled">
+              {datos.tarjetas.find((t) => t.id === filtro)?.nombre} {ESTA[v.unidad]}
+            </Typography>
+            <Typography className="cifras" sx={{ fontWeight: 700, fontSize: '1.375rem', color: 'primary.main' }}>
+              {pesos(gruposVista.filter((g) => g.grupo !== 'ahorro').reduce((s, g) => s + g.subtotal, 0))}
+            </Typography>
+          </CardContent>
+        </Card>
       )}
 
       {/* Fijos, tarjetas y préstamos: tres cosas distintas cuando toca apretar.

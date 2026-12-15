@@ -2,6 +2,27 @@
 
 Qué entró y qué salió en cada versión.
 
+## 3.2.0 — 2026-12-14
+
+### Entró
+
+- **El % gastado y el reparto por categoría en el mismo panel de Inicio**:
+  antes de hoy eran dos cosas que se pisaban (el pastel tapaba el aro, o
+  repetían el mismo total). Ahora conviven — el aro arriba, el pastel abajo,
+  cada rebanada con su % — sin ningún número dos veces.
+  `RuedaDeCategorias` gana `totalEnCentro` para poder apagar el total
+  cuando ya está escrito arriba, en la misma tarjeta.
+- **Total destacado al filtrar por tarjeta en Inicio**: «Mamá esta
+  quincena: $10,378» — un solo número, sin sumar a mano las casillas de
+  Fijos y Préstamos. El ahorro no entra en esa suma: eso no se transfiere,
+  se aparta.
+
+### Corrigió
+
+- **«Lo que cae cada mes» no decía de qué año era cada barra** — con más de
+  doce columnas un «ene» podía ser éste o el del año que sigue. Ahora la
+  primera columna y cada enero llevan el año.
+
 ## 3.1.0 — 2026-12-14
 
 ### Entró
