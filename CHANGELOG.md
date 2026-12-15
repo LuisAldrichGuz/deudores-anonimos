@@ -2,6 +2,22 @@
 
 Qué entró y qué salió en cada versión.
 
+## 2.2.2 — 2026-12-14
+
+### Entró
+
+- **Subtotal por categoría dentro de cada ventana de tiempo**: en el Resumen,
+  la ficha de Tarjetas o de Préstamos ya enseña «Auto · $X» junto a «Tarjeta
+  de mamá · $Y» — antes había que sumar a ojo cuánto de esa quincena o ese
+  mes era de cada cosa.
+
+### Corrigió
+
+- **El campo de categoría no parecía un selector**: las sugerencias sólo
+  salían si ya habías escrito algo, así que en el celular se veía como un
+  campo de texto cualquiera. Ahora se abre al tocarlo, con todo lo que ya
+  usaste a la vista.
+
 ## 2.2.1 — 2026-12-14
 
 ### Corrigió

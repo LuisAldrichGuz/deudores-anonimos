@@ -54,7 +54,19 @@ export function useVentana(datos: Datos) {
     return ORDEN
       .map((grupo) => {
         const filas = conceptos.filter((c) => c.grupo === grupo).sort((a, b) => b.monto - a.monto)
-        return { grupo, filas, subtotal: filas.reduce((s, f) => s + f.monto, 0) }
+        // Cuánto de este grupo es de cada categoría en ESTA ventana — sin
+        // esto, «cuánto es de mi coche esta quincena» había que sumarlo a
+        // ojo entre las filas. Lo sin categoría no entra: no es un bucket,
+        // es lo que todavía no se etiquetó.
+        const porCategoria = new Map<string, number>()
+        for (const f of filas) {
+          if (f.categoria) porCategoria.set(f.categoria, (porCategoria.get(f.categoria) ?? 0) + f.monto)
+        }
+        return {
+          grupo, filas, subtotal: filas.reduce((s, f) => s + f.monto, 0),
+          porCategoria: [...porCategoria].map(([categoria, monto]) => ({ categoria, monto }))
+            .sort((a, b) => b.monto - a.monto),
+        }
       })
       .filter((g) => g.filas.length > 0)
   }, [datos, ventana])

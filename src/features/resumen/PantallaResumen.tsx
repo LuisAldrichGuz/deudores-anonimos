@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import Box from '@mui/material/Box'
 import Card from '@mui/material/Card'
 import CardContent from '@mui/material/CardContent'
+import Chip from '@mui/material/Chip'
 import Divider from '@mui/material/Divider'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
@@ -137,10 +138,23 @@ export default function PantallaResumen() {
       {v.grupos.map((g, i) => (
         <Card key={g.grupo} className="sube" style={{ animationDelay: `${0.26 + i * 0.06}s` }}>
           <CardContent>
-            <Stack direction="row" sx={{ justifyContent: 'space-between', mb: 2, gap: 2 }}>
+            <Stack direction="row" sx={{ justifyContent: 'space-between', mb: g.porCategoria.length > 0 ? 1.25 : 2, gap: 2 }}>
               <Typography variant="overline" color="text.disabled">{TITULO_DE[g.grupo]}</Typography>
               <Typography variant="overline" className="cifras" sx={{ fontWeight: 700 }}>{pesos(g.subtotal)}</Typography>
             </Stack>
+
+            {/* Cuánto de este grupo es de cada categoría, en ESTA ventana —
+                sin esto, «cuánto es de mi coche esta quincena» había que
+                sumarlo a ojo entre las filas de abajo. */}
+            {g.porCategoria.length > 0 && (
+              <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap', mb: 2 }}>
+                {g.porCategoria.map((c) => (
+                  <Chip key={c.categoria} size="small" variant="outlined"
+                    label={`${c.categoria} · ${pesos(c.monto)}`} />
+                ))}
+              </Stack>
+            )}
+
             <Stack divider={<Divider />} spacing={2.5}>
               {g.filas.map((c) => (
                 <FilaDeDeuda key={c.id} nombre={c.nombre} monto={c.monto}
