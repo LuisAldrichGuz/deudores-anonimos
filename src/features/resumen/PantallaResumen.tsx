@@ -79,23 +79,18 @@ export default function PantallaResumen() {
     <Stack spacing={1.75}>
       <Box className="sube"><SelectorDePeriodo unidad={v.unidad} ventana={v.ventana} alCambiar={v.mover} /></Box>
 
-      {/* El medidor: cuánto de lo que entra ya no es tuyo. Un solo número por
-          dato — el aro dice el %, «Comprometido» dice el peso, nunca los dos
-          repitiendo la misma cifra. */}
+      {/* El medidor: cuánto de lo que entra ya no es tuyo. UNA sola rueda —
+          nunca un aro de % y, aparte, un pastel por categoría: es la MISMA
+          rueda, con el 100% puesto en tu ingreso, repartida en rebanadas. Lo
+          que no se categorizó se ve solo, como el tramo sin pintar. */}
       <Card className="sube" style={{ animationDelay: '.08s' }}>
-        <CardContent sx={{ display: 'flex', gap: 2.5, alignItems: 'center', p: 2.5 }}>
-          <AroDeProgreso
-            porcentaje={v.porcentajeGastado}
-            etiqueta="GASTADO"
-            color={v.libre < 0 ? ACENTO.alerta : ACENTO.gastado}
-          />
-          <Stack spacing={1.75} sx={{ flex: 1, minWidth: 0 }}>
+        <CardContent sx={{ p: 2.5 }}>
+          <Stack direction="row" sx={{ justifyContent: 'space-between', gap: 2 }}>
             <Box>
               <Typography variant="overline" color="text.disabled" sx={{ display: 'block' }}>Comprometido</Typography>
               <Typography className="cifras" sx={{ fontWeight: 700, fontSize: '1.6875rem' }}>{pesos(v.total)}</Typography>
             </Box>
-            <Divider />
-            <Box>
+            <Box sx={{ textAlign: 'right' }}>
               <Typography variant="overline" color="text.disabled" sx={{ display: 'block' }}>
                 {v.libre < 0 ? 'Te faltan' : 'Te queda libre'}
               </Typography>
@@ -112,18 +107,24 @@ export default function PantallaResumen() {
               )}
             </Box>
           </Stack>
-        </CardContent>
 
-        {/* El mismo panel: el % gastado arriba, el reparto por categoría
-            abajo. Sin el total en el centro de la rueda — ya está arriba,
-            en «Comprometido», y repetirlo ahí sería el mismo dato dos
-            veces. */}
-        {v.porCategoria.length > 0 && (
-          <CardContent sx={{ pt: 0 }}>
-            <Divider sx={{ mb: 2.5 }} />
-            <RuedaDeCategorias partes={v.porCategoria} totalEnCentro={false} />
-          </CardContent>
-        )}
+          <Divider sx={{ my: 2.5 }} />
+
+          {v.porCategoria.length > 0 ? (
+            <RuedaDeCategorias
+              partes={v.porCategoria} base={v.ingreso}
+              centro={`${Math.round(v.porcentajeGastado)}%`} etiquetaCentro="GASTADO"
+            />
+          ) : (
+            <Stack direction="row" sx={{ justifyContent: 'center' }}>
+              <AroDeProgreso
+                porcentaje={v.porcentajeGastado}
+                etiqueta="GASTADO"
+                color={v.libre < 0 ? ACENTO.alerta : ACENTO.gastado}
+              />
+            </Stack>
+          )}
+        </CardContent>
       </Card>
 
       {/* El filtro: «¿cuándo le toca a Mamá esta quincena?» sin repasar las
@@ -146,17 +147,32 @@ export default function PantallaResumen() {
       )}
 
       {/* El número exacto que vas a transferir o repartir — nunca a ojo
-          sumando las cajas de abajo. El ahorro no entra: eso no se lo das
-          a nadie, se lo apartas a ti. */}
+          sumando las cajas de abajo. Pagas y Ahorras van SEPARADOS, no
+          sumados: son dos preguntas distintas, y sumarlas sería la misma
+          confusión de siempre entre lo que debes y lo que apartas. Los dos
+          se enseñan siempre que hay filtro, aunque alguno sea $0 — para que
+          quede claro que no se te escapó nada, no para adivinar cuál de los
+          dos faltaba. */}
       {filtro && (
         <Card className="sube" style={{ animationDelay: '.12s' }} sx={{ borderColor: 'primary.main' }}>
-          <CardContent sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-            <Typography variant="overline" color="text.disabled">
+          <CardContent>
+            <Typography variant="overline" color="text.disabled" sx={{ display: 'block', mb: 1.25 }}>
               {datos.tarjetas.find((t) => t.id === filtro)?.nombre} {ESTA[v.unidad]}
             </Typography>
-            <Typography className="cifras" sx={{ fontWeight: 700, fontSize: '1.375rem', color: 'primary.main' }}>
-              {pesos(gruposVista.filter((g) => g.grupo !== 'ahorro').reduce((s, g) => s + g.subtotal, 0))}
-            </Typography>
+            <Stack direction="row" sx={{ gap: 2 }}>
+              <Box sx={{ flex: 1, minWidth: 0 }}>
+                <Typography variant="caption" color="text.secondary">Pagas</Typography>
+                <Typography className="cifras" noWrap sx={{ fontWeight: 700, fontSize: '1.375rem', color: 'primary.main' }}>
+                  {pesos(gruposVista.filter((g) => g.grupo !== 'ahorro').reduce((s, g) => s + g.subtotal, 0))}
+                </Typography>
+              </Box>
+              <Box sx={{ flex: 1, minWidth: 0 }}>
+                <Typography variant="caption" color="text.secondary">Ahorras</Typography>
+                <Typography className="cifras" noWrap sx={{ fontWeight: 700, fontSize: '1.375rem', color: ACENTO.libre }}>
+                  {pesos(gruposVista.find((g) => g.grupo === 'ahorro')?.subtotal ?? 0)}
+                </Typography>
+              </Box>
+            </Stack>
           </CardContent>
         </Card>
       )}

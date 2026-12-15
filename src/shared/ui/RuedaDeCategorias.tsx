@@ -9,25 +9,39 @@ import { pesos } from '../formato/moneda'
     su color, no un aro de un solo tono con un porcentaje encima. Son varios
     trazos del MISMO círculo, cada uno con su tramo — la misma idea que
     `AroDeProgreso` pero repetida una vez por rebanada, con un offset que
-    arranca donde terminó la anterior. */
+    arranca donde terminó la anterior.
+
+    ⚠️ Es UNA rueda, no una rueda más un aro aparte: cuando hace falta el %
+    gastado del sueldo en la misma tarjeta, se le pasa `base` (el ingreso) y
+    el centro — nunca se dibujan los dos círculos uno encima del otro. */
 export function RuedaDeCategorias({
-  partes, tamano = 148, grosor = 18, totalEnCentro = true,
+  partes, base, centro, etiquetaCentro, tamano = 148, grosor = 18,
 }: {
   partes: { categoria: string; monto: number }[]
+  /** Contra qué se mide cada rebanada. Por default, la suma de las partes
+      (100% = lo categorizado). Pásalo explícito —el ingreso, por ejemplo—
+      para que el círculo entero sea tu sueldo y lo que no se categorizó se
+      vea como el tramo sin pintar: lo libre. */
+  base?: number
+  /** Qué va grande en el centro. Por default, el total en pesos de las
+      partes. */
+  centro?: string
+  etiquetaCentro?: string
   tamano?: number
   grosor?: number
-  /** El peso total en el centro del círculo. Se apaga cuando ya hay ese
-      mismo número escrito arriba, en la misma tarjeta — repetirlo ahí sería
-      el mismo dato dos veces. */
-  totalEnCentro?: boolean
 }) {
-  const total = partes.reduce((s, p) => s + p.monto, 0)
+  const sumaPartes = partes.reduce((s, p) => s + p.monto, 0)
+  const denominador = base ?? sumaPartes
   const radio = (tamano - grosor) / 2
   const vuelta = 2 * Math.PI * radio
 
   let recorrido = 0
   const rebanadas = partes.map((p, i) => {
-    const largo = total > 0 ? (p.monto / total) * vuelta : 0
+    const crudo = denominador > 0 ? (p.monto / denominador) * vuelta : 0
+    // Si lo comprometido pasa del 100% del sueldo, las rebanadas llenan el
+    // círculo entero y ahí se quedan — no le dan la vuelta por encima de sí
+    // mismas ni se montan unas sobre otras.
+    const largo = Math.min(crudo, Math.max(0, vuelta - recorrido))
     const inicio = recorrido
     recorrido += largo
     return { ...p, largo, inicio, color: TONOS_CATEGORIA[i % TONOS_CATEGORIA.length] }
@@ -36,7 +50,7 @@ export function RuedaDeCategorias({
   return (
     <Stack spacing={2} sx={{ alignItems: 'center' }}>
       <Box component="svg" width={tamano} height={tamano} viewBox={`0 0 ${tamano} ${tamano}`}
-        sx={{ flexShrink: 0, display: 'block' }} role="img" aria-label={`Reparto por categoría, ${pesos(total)} en total`}>
+        sx={{ flexShrink: 0, display: 'block' }} role="img" aria-label={`Reparto por categoría, ${pesos(sumaPartes)} en total`}>
         <Box component="circle" cx={tamano / 2} cy={tamano / 2} r={radio} fill="none" strokeWidth={grosor}
           sx={(t) => ({ stroke: t.palette.action.disabledBackground })} />
         {rebanadas.map((r) => (
@@ -49,11 +63,15 @@ export function RuedaDeCategorias({
             transform={`rotate(-90 ${tamano / 2} ${tamano / 2})`}
           />
         ))}
-        {totalEnCentro && (
-          <Box component="text" x={tamano / 2} y={tamano / 2 + 6} textAnchor="middle"
-            sx={(t) => ({ fill: t.palette.text.primary, fontFamily: '"JetBrains Mono Variable", monospace', fontWeight: 700 })}
-            fontSize={tamano * 0.14}>
-            {pesos(total)}
+        <Box component="text" x={tamano / 2} y={tamano / 2 + (etiquetaCentro ? 1 : 6)} textAnchor="middle"
+          sx={(t) => ({ fill: t.palette.text.primary, fontFamily: '"JetBrains Mono Variable", monospace', fontWeight: 700 })}
+          fontSize={tamano * (etiquetaCentro ? 0.21 : 0.14)}>
+          {centro ?? pesos(sumaPartes)}
+        </Box>
+        {etiquetaCentro && (
+          <Box component="text" x={tamano / 2} y={tamano / 2 + tamano * 0.15} textAnchor="middle" letterSpacing="1.2"
+            sx={(t) => ({ fill: t.palette.text.disabled })} fontSize={tamano * 0.09}>
+            {etiquetaCentro}
           </Box>
         )}
       </Box>
@@ -65,7 +83,7 @@ export function RuedaDeCategorias({
             <Typography variant="body2" noWrap sx={{ flex: 1, minWidth: 0 }}>{r.categoria}</Typography>
             <Typography variant="body2" className="cifras" color="text.secondary">{pesos(r.monto)}</Typography>
             <Typography variant="caption" className="cifras" color="text.disabled" sx={{ width: 36, textAlign: 'right' }}>
-              {total > 0 ? Math.round((r.monto / total) * 100) : 0}%
+              {denominador > 0 ? Math.round((r.monto / denominador) * 100) : 0}%
             </Typography>
           </Stack>
         ))}

@@ -2,6 +2,25 @@
 
 Qué entró y qué salió en cada versión.
 
+## 3.3.0 — 2026-12-14
+
+### Corrigió
+
+- **El medidor de Inicio dibujaba DOS círculos** (el aro de % y, aparte, el
+  pastel por categoría) — se veía como si uno sobrara. Ahora es una sola
+  rueda: el 100% es tu ingreso de la ventana, cada rebanada es una
+  categoría, y lo que no se categorizó se ve como el tramo sin pintar — el
+  % va en el centro, igual que antes.
+- **La paleta de categorías no se distinguía**: eran seis tonos de tierra
+  casi iguales. Ahora son diez colores de verdad separados en matiz —rojo,
+  naranja, mostaza, oliva, verde azulado, azul, índigo, púrpura, magenta,
+  marrón—, rojo primero.
+- **El total al filtrar por tarjeta sumaba deuda y ahorro en un solo
+  número**, lo que lo hacía ver incompleto o mal calculado. Ahora enseña
+  «Pagas» y «Ahorras» aparte, los dos siempre visibles aunque alguno sea
+  $0 — para que quede claro que no se perdió nada, no para adivinar cuál
+  de los dos faltaba.
+
 ## 3.2.0 — 2026-12-14
 
 ### Entró

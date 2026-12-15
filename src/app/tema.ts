@@ -42,11 +42,27 @@ export const ACENTO = {
   alerta: '#BC938F',    // oklch(0.70 0.05 25)
 } as const
 
-/** Los tonos de un reparto por categoría — mismo croma y luminosidad, solo
-    cambia el tono, así que ninguna rebanada pesa más que otra por su color.
-    Un solo sitio porque lo pinta tanto la rueda (`RuedaDeCategorias`) como
-    su leyenda, en más de una pantalla. */
-export const TONOS_CATEGORIA = ['#B39A7D', '#A5A07C', '#94A585', '#89A88E', '#88A69C', '#87A2A9'] as const
+/** Los tonos de un reparto por categoría. A propósito NO son croma bajo
+    como `ACENTO` — ahí el gris manda y el color es un acento discreto, pero
+    aquí el color ES la información: es lo único que dice «Mamá» de
+    «Auto» de un vistazo, así que cada uno vive en un tono distinto de
+    verdad (no la misma tierra desaturada con el matiz corrido) y ninguno
+    se confunde con el rojo de alerta ni con el verde de libre del resto de
+    la app. Rojo primero porque es el color de la casa. Un solo sitio
+    porque lo pinta tanto la rueda (`RuedaDeCategorias`) como su leyenda, en
+    más de una pantalla. */
+export const TONOS_CATEGORIA = [
+  '#C1484F', // rojo
+  '#C17A3D', // naranja quemado
+  '#B99A3D', // mostaza
+  '#6E8F4E', // oliva
+  '#3F8F76', // verde azulado
+  '#3E7A9E', // azul acero
+  '#5C63A8', // índigo
+  '#8E4F96', // púrpura
+  '#A8477E', // magenta apagado
+  '#7A5340', // marrón
+] as const
 
 export const tema: Theme = createTheme({
   // Con esto MUI emite variables CSS: cambiar de esquema no repinta el árbol
