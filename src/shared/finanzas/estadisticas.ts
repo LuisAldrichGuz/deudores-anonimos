@@ -1,5 +1,4 @@
-import type { CategoriaFija, Datos, Prestamo } from '../almacen/datos'
-import { NOMBRE_CATEGORIA } from '../almacen/datos'
+import type { Datos, Prestamo } from '../almacen/datos'
 import { costoMensual, esSalida, eventosEnRango, totalDe } from './compromisos'
 import { diasEnMes, hoy, sumarMeses } from './fechas'
 import { avanceDe, fechaDePago, saldoDe } from './plazos'
@@ -91,14 +90,36 @@ export function proximasEnCaer(datos: Datos, ref = hoy()) {
     dentro de una lista junto con la renta y nadie nota cuánto suma de
     verdad. */
 export function repartoFijoPorCategoria(datos: Datos) {
-  const porCategoria = new Map<CategoriaFija, number>()
+  const porCategoria = new Map<string, number>()
   for (const f of datos.fijos) {
-    porCategoria.set(f.categoria, (porCategoria.get(f.categoria) ?? 0) + costoMensual(f))
+    const clave = f.categoria ?? 'Sin categoría'
+    porCategoria.set(clave, (porCategoria.get(clave) ?? 0) + costoMensual(f))
   }
   return [...porCategoria]
-    .map(([categoria, monto]) => ({ categoria, nombre: NOMBRE_CATEGORIA[categoria], monto }))
+    .map(([categoria, monto]) => ({ categoria, monto }))
     .filter((c) => c.monto > 0)
     .sort((a, b) => b.monto - a.monto)
+}
+
+/** Lo que hay de una categoría, separado por lo que ES cada cosa — deuda,
+    ahorro, gasto fijo recurrente—, nunca sumado en un solo número: debes
+    $300 mil del coche y a la vez llevas $50 mil ahorrados para él, y esas
+    dos cifras no se restan ni se mezclan, son dos preguntas distintas. Es
+    el filtro «cuánto es de X» que antes había que armar a ojo repasando
+    tarjetas, préstamos, fijos y metas uno por uno. */
+export function resumenDeCategoria(datos: Datos, categoria: string, ref = hoy()) {
+  const de = <T,>(lista: T[], cat: (x: T) => string | undefined) => lista.filter((x) => cat(x) === categoria)
+
+  const debes = de(datos.prestamos, (p) => p.categoria).reduce((s, p) => s + saldoDe(p, ref), 0)
+    + de(datos.tarjetas, (t) => t.categoria).reduce((s, t) => s + t.saldo, 0)
+
+  const metas = de(datos.metas, (m) => m.categoria)
+  const ahorrado = metas.reduce((s, m) => s + m.ahorrado, 0)
+  const objetivoAhorro = metas.reduce((s, m) => s + m.objetivo, 0)
+
+  const fijoMensual = de(datos.fijos, (f) => f.categoria).reduce((s, f) => s + costoMensual(f), 0)
+
+  return { debes, ahorrado, objetivoAhorro, fijoMensual }
 }
 
 /** Cuántos pagos llevas hechos y cuántos faltan, en todas las deudas juntas. */

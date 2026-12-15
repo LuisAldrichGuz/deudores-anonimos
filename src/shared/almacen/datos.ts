@@ -6,14 +6,14 @@ export const VERSION_DATOS = 1
 export type FrecuenciaGasto = 'mensual' | 'quincenal' | 'bimestral' | 'anual'
 export type FrecuenciaIngreso = 'mensual' | 'quincenal' | 'semanal'
 
-export type CategoriaFija =
-  | 'renta' | 'servicios' | 'suscripcion' | 'transporte' | 'salud' | 'educacion' | 'otro'
-
-/** El nombre que se enseña de cada categoría, en el orden en que se ofrecen
-    en el formulario. Vive aquí, junto al tipo, porque lo usan dos sitios
-    (el formulario de gastos fijos y el desglose de Estadísticas) y un
-    tercer lugar inventando su propio texto es como se desincroniza. */
-export const CATEGORIAS_FIJAS: { valor: CategoriaFija; texto: string }[] = [
+/** Las claves del catálogo cerrado que tenían los gastos fijos ANTES de que
+    la categoría fuera libre y compartida con tarjetas, préstamos y metas.
+    Ya no restringen nada — un gasto fijo acepta cualquier texto, igual que
+    los demás—, pero una versión vieja de la app guardó estas claves
+    literales ('renta', 'transporte'…) y hay que traducirlas la primera vez
+    que se leen o un JSON viejo enseña «renta» en vez de «Renta o
+    hipoteca». Ver `categoriaFijo`, dentro de `leerDatos`. */
+const CATEGORIAS_FIJAS_HISTORICAS: { valor: string; texto: string }[] = [
   { valor: 'renta', texto: 'Renta o hipoteca' },
   { valor: 'servicios', texto: 'Servicios (luz, agua, internet)' },
   { valor: 'suscripcion', texto: 'Suscripciones' },
@@ -23,8 +23,10 @@ export const CATEGORIAS_FIJAS: { valor: CategoriaFija; texto: string }[] = [
   { valor: 'otro', texto: 'Otro' },
 ]
 
-export const NOMBRE_CATEGORIA: Record<CategoriaFija, string> =
-  Object.fromEntries(CATEGORIAS_FIJAS.map((c) => [c.valor, c.texto])) as Record<CategoriaFija, string>
+/** Las sugerencias con las que arranca un gasto fijo nuevo, antes de que el
+    uso meta las suyas — ver `categoriasUsadas`. Sin esto, alguien que
+    todavía no ha escrito nada no ve ni «Renta» como ejemplo. */
+export const SUGERENCIAS_FIJO: string[] = CATEGORIAS_FIJAS_HISTORICAS.map((c) => c.texto)
 
 export type Perfil = {
   /** Lo que cae en la cuenta CADA VEZ que te pagan, no al mes. */
@@ -53,10 +55,9 @@ export type Tarjeta = {
   diasParaPagar: number
   /** Lo que piensas abonarle al mes (no el mínimo del banco: el tuyo). */
   pagoMensual: number
-  /** Libre, de las que ya se usaron en otra tarjeta, préstamo o meta — ver
-      `categoriasUsadas`. No es `CategoriaFija`: lo que clasifica una deuda o
-      un ahorro («Auto», «Boda») no se parece al catálogo cerrado de un gasto
-      fijo, y una lista cerrada aquí dejaría fuera la mitad de los casos. */
+  /** Libre, de las que ya se usaron en otra tarjeta, préstamo, gasto fijo o
+      meta — ver `categoriasUsadas`. No hay catálogo que mantener: lo cierra
+      el uso. */
   categoria?: string
 }
 
@@ -97,7 +98,11 @@ export type Prestamo = {
 export type Fijo = {
   id: string
   nombre: string
-  categoria: CategoriaFija
+  /** Ver el comentario en `Tarjeta.categoria` — es la misma bolsa libre,
+      compartida con tarjetas, préstamos y metas. Antes era un catálogo
+      cerrado propio (`CATEGORIAS_FIJAS_HISTORICAS`); por eso un JSON viejo
+      se migra al leerlo, ver `leerDatos`. */
+  categoria?: string
   /** Lo que cuesta en su periodo completo. Si lo pagas partido, sigue siendo
       el total: las partes se calculan, no se escriben. */
   monto: number
@@ -163,6 +168,14 @@ export function leerDatos(crudo: unknown): Datos | null {
     const t = typeof v === 'string' ? v.trim() : ''
     return t || undefined
   }
+  // Un gasto fijo de antes de que la categoría fuera libre trae la CLAVE
+  // ('renta'), no el texto — se traduce una sola vez, aquí, para que de ahí
+  // en adelante sea exactamente la misma bolsa que tarjetas y préstamos.
+  const categoriaFijo = (v: unknown): string | undefined => {
+    const t = categoria(v)
+    if (!t) return undefined
+    return CATEGORIAS_FIJAS_HISTORICAS.find((c) => c.valor === t)?.texto ?? t
+  }
 
   const p = (d.perfil ?? {}) as Partial<Perfil>
   return {
@@ -204,8 +217,7 @@ export function leerDatos(crudo: unknown): Datos | null {
     fijos: lista<Fijo>(d.fijos).map((f) => ({
       id: texto(f.id) || nuevoId(),
       nombre: texto(f.nombre, 'Gasto'),
-      categoria: (['renta', 'servicios', 'suscripcion', 'transporte', 'salud', 'educacion', 'otro'] as const)
-        .includes(f.categoria as CategoriaFija) ? (f.categoria as CategoriaFija) : 'otro',
+      categoria: categoriaFijo(f.categoria),
       monto: num(f.monto),
       frecuencia: (['mensual', 'quincenal', 'bimestral', 'anual'] as const)
         .includes(f.frecuencia as FrecuenciaGasto) ? (f.frecuencia as FrecuenciaGasto) : 'mensual',
@@ -225,18 +237,20 @@ export function leerDatos(crudo: unknown): Datos | null {
   }
 }
 
-/** Las categorías que ya se usaron en una tarjeta, un préstamo o una meta,
-    sin repetir — la lista «dinámica»: crece con lo que el usuario escribe,
-    no con un catálogo que alguien tuvo que adivinar de antemano. Las tres
-    comparten la misma bolsa a propósito: así una tarjeta departamental y el
-    préstamo que le sigue, o el ahorro que junta para pagarlo, pueden llevar
-    la misma etiqueta («Auto», «Boda») y leerse como una sola cosa aunque
-    vivan en listas distintas. */
+/** Las categorías que ya se usaron en una tarjeta, un préstamo, un gasto fijo
+    o una meta, sin repetir — la lista «dinámica»: crece con lo que el
+    usuario escribe, no con un catálogo que alguien tuvo que adivinar de
+    antemano. Las cuatro comparten la misma bolsa a propósito: así la renta
+    que le transfieres a tu mamá y la tarjeta que le debes, o el coche que
+    pagas y el que estás ahorrando para enganchar, pueden llevar la misma
+    etiqueta («Mamá», «Auto») y leerse como una sola cosa aunque vivan en
+    listas distintas. */
 export function categoriasUsadas(datos: Datos): string[] {
   const vistas = new Set<string>()
   for (const c of [
     ...datos.tarjetas.map((t) => t.categoria),
     ...datos.prestamos.map((p) => p.categoria),
+    ...datos.fijos.map((f) => f.categoria),
     ...datos.metas.map((m) => m.categoria),
   ]) {
     if (c) vistas.add(c)

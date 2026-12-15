@@ -2,6 +2,25 @@
 
 Qué entró y qué salió en cada versión.
 
+## 2.3.0 — 2026-12-14
+
+Rediseño del catálogo de categorías: deja de ser propio de tarjetas,
+préstamos y metas — los gastos fijos entran a la misma bolsa, y Estadísticas
+gana un filtro para ver cuánto es de cada una.
+
+### Entró
+
+- **Los gastos fijos ya usan la categoría libre**, la misma que tarjetas,
+  préstamos y metas. Antes tenían su propio catálogo cerrado (renta,
+  servicios, suscripción…); ahora puedes ponerle «Mamá» a la renta y a la
+  tarjeta que le debes, y se leen como una sola cosa. Un JSON viejo con las
+  claves de antes se traduce solo al cargarlo.
+- **Filtro de categoría en Estadísticas**: una fila de chips («Todas», y
+  cada categoría que ya usaste) y, al elegir una, tres cifras aparte —
+  Debes, Ahorrado y Fijo al mes— para esa categoría. Nunca sumadas en un
+  solo número: así no se confunde el coche-deuda con el coche-ahorro.
+  `resumenDeCategoria`, en `shared/finanzas/estadisticas.ts`.
+
 ## 2.2.2 — 2026-12-14
 
 ### Entró

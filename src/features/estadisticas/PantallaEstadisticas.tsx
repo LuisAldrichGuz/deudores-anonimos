@@ -1,16 +1,19 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import Box from '@mui/material/Box'
 import Card from '@mui/material/Card'
 import CardContent from '@mui/material/CardContent'
+import Chip from '@mui/material/Chip'
 import Divider from '@mui/material/Divider'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import InsightsRounded from '@mui/icons-material/InsightsRounded'
 
+import { categoriasUsadas } from '../../shared/almacen/datos'
 import { useAlmacen } from '../../shared/almacen/Almacen'
 import { historicoDeDeuda, resumenDeDeuda } from '../../shared/finanzas/amortizacion'
 import {
-  fechaDeLibertad, pagosHechos, proximasEnCaer, proyeccionMensual, repartoDeudaPorCategoria, repartoFijoPorCategoria,
+  fechaDeLibertad, pagosHechos, proximasEnCaer, proyeccionMensual,
+  repartoDeudaPorCategoria, repartoFijoPorCategoria, resumenDeCategoria,
 } from '../../shared/finanzas/estadisticas'
 import { esSalida, eventosEnRango, costoMensual, totalDe } from '../../shared/finanzas/compromisos'
 import { saldoDe } from '../../shared/finanzas/plazos'
@@ -29,6 +32,8 @@ import { GraficaDeProyeccion } from './GraficaDeProyeccion'
 
 export default function PantallaEstadisticas() {
   const { datos } = useAlmacen()
+  const [filtro, setFiltro] = useState<string | null>(null)
+  const categorias = useMemo(() => categoriasUsadas(datos), [datos])
 
   // ⚠️ Al CIERRE de la quincena en curso, no a hoy — es la misma fecha con la
   // que abre Inicio. Con `hoy()` las dos pantallas decían cifras distintas de
@@ -72,6 +77,8 @@ export default function PantallaEstadisticas() {
     return <Vacio Icono={InsightsRounded} titulo="Sin nada que medir todavía" />
   }
 
+  const vistaFiltro = filtro ? resumenDeCategoria(datos, filtro, ref) : null
+
   const pctGastado = s.ingresoMes > 0 ? (s.delMes / s.ingresoMes) * 100 : 0
   const pctLibre = Math.max(0, 100 - pctGastado)
   const mesesRestantes = s.libertad
@@ -101,6 +108,39 @@ export default function PantallaEstadisticas() {
           </Stack>
         </CardContent>
       </Card>
+
+      {/* El filtro: elegir una categoría («Auto», «Mamá»…) separa lo que
+          DEBES de lo que AHORRAS y de lo que pagas FIJO cada mes — nunca
+          sumado en un solo número, que es como se confunde el coche-deuda
+          con el coche-ahorro. */}
+      {categorias.length > 0 && (
+        <Box className="sube" style={{ animationDelay: '.1s' }}>
+          <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
+            <Chip
+              label="Todas" size="small" onClick={() => setFiltro(null)}
+              color={filtro === null ? 'primary' : undefined}
+              variant={filtro === null ? 'filled' : 'outlined'}
+            />
+            {categorias.map((c) => (
+              <Chip
+                key={c} label={c} size="small" onClick={() => setFiltro(c)}
+                color={filtro === c ? 'primary' : undefined}
+                variant={filtro === c ? 'filled' : 'outlined'}
+              />
+            ))}
+          </Stack>
+        </Box>
+      )}
+
+      {vistaFiltro && (
+        <Box className="sube" sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 1.25 }}>
+          <CasillaDato titulo="Debes" valor={pesos(vistaFiltro.debes)} color={ACENTO.alerta} />
+          <CasillaDato titulo="Ahorrado" valor={pesos(vistaFiltro.ahorrado)} color={ACENTO.libre}
+            pie={vistaFiltro.objetivoAhorro > 0 ? `de ${pesos(vistaFiltro.objetivoAhorro)}` : undefined}
+            barra={vistaFiltro.objetivoAhorro > 0 ? (vistaFiltro.ahorrado / vistaFiltro.objetivoAhorro) * 100 : undefined} />
+          <CasillaDato titulo="Fijo al mes" valor={pesos(vistaFiltro.fijoMensual)} color={ACENTO.gastado} />
+        </Box>
+      )}
 
       {/* Cuándo se acaba */}
       {s.libertad && (
@@ -204,7 +244,7 @@ export default function PantallaEstadisticas() {
               {s.categorias.map((c, i) => (
                 <Stack key={c.categoria} direction="row" spacing={1.25} sx={{ alignItems: 'center' }}>
                   <Box sx={{ width: 8, height: 8, borderRadius: .5, flexShrink: 0, bgcolor: TONOS[i % TONOS.length] }} />
-                  <Typography variant="body2" noWrap sx={{ flex: 1, minWidth: 0 }}>{c.nombre}</Typography>
+                  <Typography variant="body2" noWrap sx={{ flex: 1, minWidth: 0 }}>{c.categoria}</Typography>
                   <Typography variant="body2" className="cifras" color="text.secondary">{pesos(c.monto)}</Typography>
                 </Stack>
               ))}
