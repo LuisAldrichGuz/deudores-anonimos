@@ -1,4 +1,5 @@
 import type { Datos, Fijo, Meta, Perfil, Tarjeta } from '../almacen/datos'
+import { esSoloEtiqueta } from '../almacen/datos'
 import { diasEnMes, diasEntre, fechaDelMes, hoy, sumarDias } from './fechas'
 import { fechaDePago, importeDePago } from './plazos'
 import { fechasDeCobro } from './ventanas'
@@ -100,6 +101,10 @@ export function eventosEnRango(datos: Datos, desde: Date, hasta: Date): Evento[]
 
   for (const { anio, mes } of mesesQueTocan(desde, hasta)) {
     for (const t of datos.tarjetas) {
+      // Una tarjeta que sólo agrupa («Auto», «Mamá») no corta ni cobra nada
+      // propio — sin esto, cada una metería un «corta» falso al calendario
+      // cada mes.
+      if (esSoloEtiqueta(t)) continue
       const corte = fechaDelMes(anio, mes, t.diaCorte)
       if (dentro(corte)) {
         eventos.push({

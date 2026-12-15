@@ -12,19 +12,21 @@ import AccountBalanceRounded from '@mui/icons-material/AccountBalanceRounded'
 import EditRounded from '@mui/icons-material/EditRounded'
 
 import type { Plazos, Prestamo } from '../../../shared/almacen/datos'
-import { categoriasUsadas, nuevoId } from '../../../shared/almacen/datos'
+import { nuevoId } from '../../../shared/almacen/datos'
 import { useAlmacen } from '../../../shared/almacen/Almacen'
 import { mesesParaLiquidar } from '../../../shared/finanzas/amortizacion'
 import { avanceDe, importeDePago, pagoMensualDe } from '../../../shared/finanzas/plazos'
 import { sumarMeses, textoFecha } from '../../../shared/finanzas/fechas'
 import { pesos, porcentaje, textoDuracion } from '../../../shared/formato/moneda'
-import { CampoCategoria } from '../../../shared/ui/CampoCategoria'
+import { CampoTarjeta } from '../../../shared/ui/CampoTarjeta'
 import { Medidor } from '../../../shared/ui/Medidor'
 import { CampoDinero, CampoDiaDelMes, CampoPorcentaje } from '../../../shared/ui/CamposNumericos'
 import { RejillaDePagos } from '../../../shared/ui/RejillaDePagos'
 import type { DefinicionSeccion } from '../SeccionCrud'
 
 function FichaPrestamo({ item, alEditar }: { item: Prestamo; alEditar: () => void }) {
+  const { datos } = useAlmacen()
+  const tarjeta = datos.tarjetas.find((t) => t.id === item.tarjetaId)
   const avance = item.plazos ? avanceDe(item.plazos) : null
   const terminada = avance?.terminada ?? false
 
@@ -32,7 +34,7 @@ function FichaPrestamo({ item, alEditar }: { item: Prestamo; alEditar: () => voi
     // Una deuda pagada sigue siendo útil de ver, pero no compite con las vivas.
     <Card sx={terminada ? { opacity: .55 } : undefined}>
       <CardContent>
-        <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: item.categoria ? 1 : 2 }}>
+        <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: tarjeta ? 1 : 2 }}>
           <Typography variant="h6" sx={{ flex: 1, minWidth: 0 }} noWrap>{item.nombre}</Typography>
           <Typography variant="h6" className="cifras">
             {pesos(item.plazos ? item.plazos.total : item.saldo)}
@@ -40,8 +42,8 @@ function FichaPrestamo({ item, alEditar }: { item: Prestamo; alEditar: () => voi
           <IconButton onClick={alEditar} aria-label={`Editar ${item.nombre}`}><EditRounded /></IconButton>
         </Stack>
 
-        {item.categoria && (
-          <Chip size="small" label={item.categoria} sx={{ mb: 2 }} />
+        {tarjeta && (
+          <Chip size="small" label={tarjeta.nombre} sx={{ mb: 2 }} />
         )}
 
         {avance && item.plazos ? (
@@ -134,8 +136,8 @@ function FormularioPrestamo({ valor, alCambiar }: {
     <>
       <TextField label="Nombre" value={valor.nombre} autoFocus
         onChange={(e) => alCambiar((p) => ({ ...p, nombre: e.target.value }))} />
-      <CampoCategoria valor={valor.categoria} sugerencias={categoriasUsadas(datos)}
-        alCambiar={(categoria) => alCambiar((p) => ({ ...p, categoria }))} />
+      <CampoTarjeta valor={valor.tarjetaId} tarjetas={datos.tarjetas}
+        alCambiar={(tarjetaId) => alCambiar((p) => ({ ...p, tarjetaId }))} />
 
       <FormControlLabel
         label="Pagos fijos"

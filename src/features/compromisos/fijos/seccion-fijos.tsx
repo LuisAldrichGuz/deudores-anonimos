@@ -12,12 +12,12 @@ import ReceiptLongRounded from '@mui/icons-material/ReceiptLongRounded'
 import EditRounded from '@mui/icons-material/EditRounded'
 
 import type { Fijo, FrecuenciaGasto } from '../../../shared/almacen/datos'
-import { categoriasUsadas, nuevoId, SUGERENCIAS_FIJO } from '../../../shared/almacen/datos'
+import { nuevoId } from '../../../shared/almacen/datos'
 import { costoMensual } from '../../../shared/finanzas/compromisos'
 import { useAlmacen } from '../../../shared/almacen/Almacen'
 import { MESES } from '../../../shared/finanzas/fechas'
 import { pesos } from '../../../shared/formato/moneda'
-import { CampoCategoria } from '../../../shared/ui/CampoCategoria'
+import { CampoTarjeta } from '../../../shared/ui/CampoTarjeta'
 import { CampoDinero, CampoDiaDelMes } from '../../../shared/ui/CamposNumericos'
 import type { DefinicionSeccion } from '../SeccionCrud'
 
@@ -38,6 +38,7 @@ const necesitaMes = (f: FrecuenciaGasto) => f === 'bimestral' || f === 'anual'
 
 function FichaFijo({ item, alEditar }: { item: Fijo; alEditar: () => void }) {
   const { datos } = useAlmacen()
+  const tarjeta = datos.tarjetas.find((t) => t.id === item.tarjetaId)
   const mensual = costoMensual(item)
   const partes = item.partidoPorCobro ? VECES[datos.perfil.frecuencia] : 1
   return (
@@ -47,7 +48,7 @@ function FichaFijo({ item, alEditar }: { item: Fijo; alEditar: () => void }) {
           <Stack sx={{ flex: 1, minWidth: 0 }}>
             <Typography variant="h6" noWrap>{item.nombre}</Typography>
             <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap', mt: .5 }}>
-              {item.categoria && <Chip size="small" label={item.categoria} />}
+              {tarjeta && <Chip size="small" label={tarjeta.nombre} />}
               <Chip size="small" variant="outlined" label={textoFrecuencia(item.frecuencia)} />
               {partes > 1
                 ? <Chip size="small" variant="outlined" label={`En ${partes} partes`} />
@@ -88,17 +89,12 @@ export const SECCION_FIJOS: DefinicionSeccion<Fijo> = {
   Ficha: FichaFijo,
   Formulario: ({ valor, alCambiar }) => {
     const { datos } = useAlmacen()
-    // Las de siempre (Renta, Servicios…) primero, y detrás lo que ya se usó
-    // en cualquier tarjeta, préstamo, otro gasto fijo o meta — es la misma
-    // bolsa, así que «Mamá» puesta en una tarjeta ya sale sugerida aquí.
-    const sugerencias = [...new Set([...SUGERENCIAS_FIJO, ...categoriasUsadas(datos)])]
-
     return (
     <>
       <TextField label="Nombre" value={valor.nombre} autoFocus
         onChange={(e) => alCambiar((f) => ({ ...f, nombre: e.target.value }))} />
-      <CampoCategoria valor={valor.categoria} sugerencias={sugerencias}
-        alCambiar={(categoria) => alCambiar((f) => ({ ...f, categoria }))} />
+      <CampoTarjeta valor={valor.tarjetaId} tarjetas={datos.tarjetas}
+        alCambiar={(tarjetaId) => alCambiar((f) => ({ ...f, tarjetaId }))} />
       <CampoDinero etiqueta="Cuánto pagas" valor={valor.monto}
         alCambiar={(n) => alCambiar((f) => ({ ...f, monto: n }))} />
       <TextField select label="Cada cuándo" value={valor.frecuencia}

@@ -11,11 +11,11 @@ import SavingsRounded from '@mui/icons-material/SavingsRounded'
 import EditRounded from '@mui/icons-material/EditRounded'
 
 import type { Meta } from '../../../shared/almacen/datos'
-import { categoriasUsadas, nuevoId } from '../../../shared/almacen/datos'
+import { nuevoId } from '../../../shared/almacen/datos'
 import { useAlmacen } from '../../../shared/almacen/Almacen'
 import { sumarMeses, textoFecha } from '../../../shared/finanzas/fechas'
 import { pesos, textoDuracion } from '../../../shared/formato/moneda'
-import { CampoCategoria } from '../../../shared/ui/CampoCategoria'
+import { CampoTarjeta } from '../../../shared/ui/CampoTarjeta'
 import { Medidor } from '../../../shared/ui/Medidor'
 import { CampoDinero, CampoDiaDelMes } from '../../../shared/ui/CamposNumericos'
 import type { DefinicionSeccion } from '../SeccionCrud'
@@ -26,6 +26,7 @@ const VECES = { mensual: 1, quincenal: 2, semanal: 4 } as const
 
 function FichaMeta({ item, alEditar }: { item: Meta; alEditar: () => void }) {
   const { datos } = useAlmacen()
+  const tarjeta = datos.tarjetas.find((t) => t.id === item.tarjetaId)
   const partes = item.partidoPorCobro ? VECES[datos.perfil.frecuencia] : 1
   const falta = Math.max(0, item.objetivo - item.ahorrado)
   const meses = item.aportacion > 0 ? Math.ceil(falta / item.aportacion) : null
@@ -33,12 +34,12 @@ function FichaMeta({ item, alEditar }: { item: Meta; alEditar: () => void }) {
   return (
     <Card>
       <CardContent>
-        <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: item.categoria ? 1 : 2 }}>
+        <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: tarjeta ? 1 : 2 }}>
           <Typography variant="h6" sx={{ flex: 1, minWidth: 0 }} noWrap>{item.nombre}</Typography>
           <IconButton onClick={alEditar} aria-label={`Editar ${item.nombre}`}><EditRounded /></IconButton>
         </Stack>
 
-        {item.categoria && <Chip size="small" label={item.categoria} sx={{ mb: 2 }} />}
+        {tarjeta && <Chip size="small" label={tarjeta.nombre} sx={{ mb: 2 }} />}
 
         <Medidor
           izquierda={partes > 1
@@ -72,8 +73,8 @@ export const SECCION_METAS: DefinicionSeccion<Meta> = {
     <>
       <TextField label="Nombre" value={valor.nombre} autoFocus
         onChange={(e) => alCambiar((m) => ({ ...m, nombre: e.target.value }))} />
-      <CampoCategoria valor={valor.categoria} sugerencias={categoriasUsadas(datos)}
-        alCambiar={(categoria) => alCambiar((m) => ({ ...m, categoria }))} />
+      <CampoTarjeta valor={valor.tarjetaId} tarjetas={datos.tarjetas}
+        alCambiar={(tarjetaId) => alCambiar((m) => ({ ...m, tarjetaId }))} />
       <CampoDinero etiqueta="Cuánto quieres juntar" valor={valor.objetivo}
         alCambiar={(n) => alCambiar((m) => ({ ...m, objetivo: n }))} />
       <CampoDinero etiqueta="Cuánto llevas" valor={valor.ahorrado}

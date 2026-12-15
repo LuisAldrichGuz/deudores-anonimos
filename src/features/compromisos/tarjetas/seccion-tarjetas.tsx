@@ -9,18 +9,31 @@ import CreditCardRounded from '@mui/icons-material/CreditCardRounded'
 import EditRounded from '@mui/icons-material/EditRounded'
 
 import type { Tarjeta } from '../../../shared/almacen/datos'
-import { categoriasUsadas, nuevoId } from '../../../shared/almacen/datos'
-import { useAlmacen } from '../../../shared/almacen/Almacen'
+import { esSoloEtiqueta, nuevoId } from '../../../shared/almacen/datos'
 import { interesDelMes } from '../../../shared/finanzas/amortizacion'
 import { diasSinIntereses, proximoCorte, proximoLimiteDePago } from '../../../shared/finanzas/compromisos'
 import { textoFecha } from '../../../shared/finanzas/fechas'
 import { pesos, porcentaje } from '../../../shared/formato/moneda'
-import { CampoCategoria } from '../../../shared/ui/CampoCategoria'
 import { Medidor } from '../../../shared/ui/Medidor'
 import { CampoDinero, CampoDiaDelMes, CampoPorcentaje } from '../../../shared/ui/CamposNumericos'
 import type { DefinicionSeccion } from '../SeccionCrud'
 
 function FichaTarjeta({ item, alEditar }: { item: Tarjeta; alEditar: () => void }) {
+  // Una tarjeta que nació sólo para agrupar («Auto», «Mamá») no tiene corte,
+  // interés ni uso que enseñar — son campos de una tarjeta de crédito de
+  // verdad, y mostrarlos en $0 sólo confunde.
+  if (esSoloEtiqueta(item)) {
+    return (
+      <Card>
+        <CardContent sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <Typography variant="h6" sx={{ flex: 1, minWidth: 0 }} noWrap>{item.nombre}</Typography>
+          <Typography variant="caption" color="text.disabled">Solo agrupa</Typography>
+          <IconButton onClick={alEditar} aria-label={`Editar ${item.nombre}`}><EditRounded /></IconButton>
+        </CardContent>
+      </Card>
+    )
+  }
+
   const uso = item.limite > 0 ? (item.saldo / item.limite) * 100 : 0
   const interes = interesDelMes(item.saldo, item.tasaAnual)
   const dias = diasSinIntereses(item)
@@ -32,7 +45,6 @@ function FichaTarjeta({ item, alEditar }: { item: Tarjeta; alEditar: () => void 
           <Stack sx={{ flex: 1, minWidth: 0 }}>
             <Typography variant="h6" noWrap>{item.nombre}</Typography>
             <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap', mt: .5 }}>
-              {item.categoria && <Chip size="small" label={item.categoria} />}
               <Chip size="small" variant="outlined" label={`Corta el ${textoFecha(proximoCorte(item))}`} />
               <Chip size="small" color="warning" variant="outlined"
                 label={`Pagas el ${textoFecha(proximoLimiteDePago(item))}`} />
@@ -78,13 +90,10 @@ function FormularioTarjeta({ valor, alCambiar }: {
   valor: Tarjeta
   alCambiar: (f: (t: Tarjeta) => Tarjeta) => void
 }) {
-  const { datos } = useAlmacen()
   return (
     <>
       <TextField label="Nombre" value={valor.nombre} autoFocus
         onChange={(e) => alCambiar((t) => ({ ...t, nombre: e.target.value }))} />
-      <CampoCategoria valor={valor.categoria} sugerencias={categoriasUsadas(datos)}
-        alCambiar={(categoria) => alCambiar((t) => ({ ...t, categoria }))} />
       <CampoDinero etiqueta="Cuánto debes" valor={valor.saldo}
         alCambiar={(n) => alCambiar((t) => ({ ...t, saldo: n }))} />
       <CampoDinero etiqueta="Límite de la tarjeta" valor={valor.limite}

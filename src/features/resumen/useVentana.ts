@@ -42,15 +42,18 @@ export function useVentana(datos: Datos) {
       if (previo) previo.monto += e.monto
       else suma.set(e.origenId, { nombre: e.nombre, monto: e.monto, grupo: GRUPO_DE[e.tipo] })
     }
-    // La categoría viaja con el concepto para que la portada pueda enseñarla
-    // junto al monto — es la misma etiqueta que se puso al editar la tarjeta
-    // o el préstamo, buscada por id porque el evento no la trae.
+    // La tarjeta a la que pertenece viaja con el concepto para que la
+    // portada pueda enseñar su nombre junto al monto — buscada por id
+    // porque el evento no la trae. Una tarjeta no pertenece a otra tarjeta,
+    // así que un evento tipo 'tarjeta' (el pago de la tarjeta misma) nunca
+    // tiene una propia.
     const conceptos = [...suma].map(([id, v]) => {
       const prestamo = datos.prestamos.find((p) => p.id === id)
-      const tarjeta = datos.tarjetas.find((t) => t.id === id)
       const fijo = datos.fijos.find((f) => f.id === id)
       const meta = datos.metas.find((m) => m.id === id)
-      return { id, ...v, prestamo, categoria: prestamo?.categoria ?? tarjeta?.categoria ?? fijo?.categoria ?? meta?.categoria }
+      const tarjetaId = prestamo?.tarjetaId ?? fijo?.tarjetaId ?? meta?.tarjetaId
+      const categoria = tarjetaId ? datos.tarjetas.find((t) => t.id === tarjetaId)?.nombre : undefined
+      return { id, ...v, prestamo, categoria }
     })
     return ORDEN
       .map((grupo) => {

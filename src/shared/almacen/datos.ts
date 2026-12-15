@@ -7,12 +7,11 @@ export type FrecuenciaGasto = 'mensual' | 'quincenal' | 'bimestral' | 'anual'
 export type FrecuenciaIngreso = 'mensual' | 'quincenal' | 'semanal'
 
 /** Las claves del catálogo cerrado que tenían los gastos fijos ANTES de que
-    la categoría fuera libre y compartida con tarjetas, préstamos y metas.
-    Ya no restringen nada — un gasto fijo acepta cualquier texto, igual que
-    los demás—, pero una versión vieja de la app guardó estas claves
+    «a qué pertenece esto» fuera una tarjeta — primero un catálogo cerrado
+    propio, después una etiqueta de texto libre, y ahora un `tarjetaId`. Un
+    JSON de cualquiera de las dos versiones viejas trae estas claves
     literales ('renta', 'transporte'…) y hay que traducirlas la primera vez
-    que se leen o un JSON viejo enseña «renta» en vez de «Renta o
-    hipoteca». Ver `categoriaFijo`, dentro de `leerDatos`. */
+    que se leen, al migrar — ver `leerDatos`. */
 const CATEGORIAS_FIJAS_HISTORICAS: { valor: string; texto: string }[] = [
   { valor: 'renta', texto: 'Renta o hipoteca' },
   { valor: 'servicios', texto: 'Servicios (luz, agua, internet)' },
@@ -22,11 +21,6 @@ const CATEGORIAS_FIJAS_HISTORICAS: { valor: string; texto: string }[] = [
   { valor: 'educacion', texto: 'Educación' },
   { valor: 'otro', texto: 'Otro' },
 ]
-
-/** Las sugerencias con las que arranca un gasto fijo nuevo, antes de que el
-    uso meta las suyas — ver `categoriasUsadas`. Sin esto, alguien que
-    todavía no ha escrito nada no ve ni «Renta» como ejemplo. */
-export const SUGERENCIAS_FIJO: string[] = CATEGORIAS_FIJAS_HISTORICAS.map((c) => c.texto)
 
 export type Perfil = {
   /** Lo que cae en la cuenta CADA VEZ que te pagan, no al mes. */
@@ -42,6 +36,13 @@ export type Perfil = {
   colchonMeses: number
 }
 
+/** Una tarjeta es el catálogo entero de «a qué pertenece esto» — préstamos,
+    gastos fijos y metas se LIGAN a una por `tarjetaId`, no por una etiqueta
+    de texto aparte. No hace falta que sea una tarjeta de crédito de
+    verdad: «Auto» o «Mamá» son tarjetas igual de válidas, solo que sin
+    saldo revolvente — ver `esSoloEtiqueta`. Así el enganche del coche, su
+    préstamo y lo que ahorras para él pueden vivir bajo la MISMA tarjeta y
+    leerse como una sola cosa. */
 export type Tarjeta = {
   id: string
   nombre: string
@@ -55,10 +56,14 @@ export type Tarjeta = {
   diasParaPagar: number
   /** Lo que piensas abonarle al mes (no el mínimo del banco: el tuyo). */
   pagoMensual: number
-  /** Libre, de las que ya se usaron en otra tarjeta, préstamo, gasto fijo o
-      meta — ver `categoriasUsadas`. No hay catálogo que mantener: lo cierra
-      el uso. */
-  categoria?: string
+}
+
+/** Una tarjeta que sólo existe para agrupar — «Auto», «Mamá» — no genera ni
+    su propio corte ni su propio cobro: no tiene saldo que cortar ni abono
+    que cobrar. Sin este corte, cada una metería un «corta» falso al
+    calendario cada mes, para un gasto que no existe. */
+export function esSoloEtiqueta(t: Tarjeta): boolean {
+  return t.limite <= 0 && t.saldo <= 0 && t.pagoMensual <= 0
 }
 
 /** Una deuda que se paga en mensualidades fijas y se acaba: los muebles a
@@ -91,18 +96,18 @@ export type Prestamo = {
   diaPago: number
   /** Cuando está, la deuda es a plazos y tiene fecha de término. */
   plazos?: Plazos
-  /** Ver el comentario en `Tarjeta.categoria`. */
-  categoria?: string
+  /** A qué tarjeta pertenece — ver el comentario en `Tarjeta`. */
+  tarjetaId?: string
 }
 
 export type Fijo = {
   id: string
   nombre: string
-  /** Ver el comentario en `Tarjeta.categoria` — es la misma bolsa libre,
-      compartida con tarjetas, préstamos y metas. Antes era un catálogo
-      cerrado propio (`CATEGORIAS_FIJAS_HISTORICAS`); por eso un JSON viejo
-      se migra al leerlo, ver `leerDatos`. */
-  categoria?: string
+  /** A qué tarjeta pertenece — ver el comentario en `Tarjeta`. Antes era un
+      catálogo cerrado propio (`CATEGORIAS_FIJAS_HISTORICAS`) y luego una
+      etiqueta de texto libre; un JSON de cualquiera de las dos versiones se
+      migra al leerlo, ver `leerDatos`. */
+  tarjetaId?: string
   /** Lo que cuesta en su periodo completo. Si lo pagas partido, sigue siendo
       el total: las partes se calculan, no se escriben. */
   monto: number
@@ -124,8 +129,8 @@ export type Meta = {
   ahorrado: number
   aportacion: number
   diaPago: number
-  /** Ver el comentario en `Tarjeta.categoria`. */
-  categoria?: string
+  /** A qué tarjeta pertenece — ver el comentario en `Tarjeta`. */
+  tarjetaId?: string
   /** Ver el comentario en `Fijo.partidoPorCobro` — misma idea: lo que
       apartas se reparte mitad y mitad entre tus quincenas en vez de salir
       entero un solo día. */
@@ -166,20 +171,55 @@ export function leerDatos(crudo: unknown): Datos | null {
   const num = (v: unknown, pordefecto = 0) => (typeof v === 'number' && isFinite(v) ? v : pordefecto)
   const texto = (v: unknown, pordefecto = '') => (typeof v === 'string' ? v : pordefecto)
   const lista = <T,>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : [])
-  // '' y "   " no son una categoría: son el campo vacío. Guardar la una o la
-  // otra haría que `categoriasUsadas` ofreciera una sugerencia en blanco.
-  const categoria = (v: unknown): string | undefined => {
+  const tarjetaId = (v: unknown): string | undefined => (typeof v === 'string' && v ? v : undefined)
+
+  // ⚠️ MIGRACIÓN: dos versiones de la app guardaron «a qué pertenece esto»
+  // como texto en vez de un `tarjetaId` — primero un catálogo cerrado de
+  // gastos fijos (`renta`, `transporte`…), después una etiqueta libre
+  // (`categoria`) compartida. Las DOS se leen aquí y se convierten en
+  // tarjetas de verdad, una por cada texto distinto, para que de ahí en
+  // adelante todo cuelgue del mismo `tarjetaId` que usa el resto de la app.
+  // El texto histórico de un gasto fijo es una CLAVE ('renta'), no lo que
+  // se enseña; se traduce antes de usarlo como nombre de tarjeta.
+  const nombreDeClaveHistorica = (v: unknown): string | undefined => {
     const t = typeof v === 'string' ? v.trim() : ''
-    return t || undefined
-  }
-  // Un gasto fijo de antes de que la categoría fuera libre trae la CLAVE
-  // ('renta'), no el texto — se traduce una sola vez, aquí, para que de ahí
-  // en adelante sea exactamente la misma bolsa que tarjetas y préstamos.
-  const categoriaFijo = (v: unknown): string | undefined => {
-    const t = categoria(v)
     if (!t) return undefined
     return CATEGORIAS_FIJAS_HISTORICAS.find((c) => c.valor === t)?.texto ?? t
   }
+  const textoLibre = (v: unknown): string | undefined => {
+    const t = typeof v === 'string' ? v.trim() : ''
+    return t || undefined
+  }
+
+  const tarjetasCrudas = lista<Partial<Tarjeta>>(d.tarjetas).map((t) => ({
+    id: texto(t.id) || nuevoId(),
+    nombre: texto(t.nombre, 'Tarjeta'),
+    limite: num(t.limite),
+    saldo: num(t.saldo),
+    tasaAnual: num(t.tasaAnual),
+    diaCorte: Math.min(31, Math.max(1, num(t.diaCorte, 1))),
+    diasParaPagar: num(t.diasParaPagar, 20),
+    pagoMensual: num(t.pagoMensual),
+  }))
+
+  // Una tarjeta nueva por cada texto viejo que no coincida ya con el nombre
+  // de alguna — así «Mamá» escrito dos veces (en la renta y en la tarjeta)
+  // acaba siendo la MISMA tarjeta, no dos.
+  const porNombre = new Map(tarjetasCrudas.map((t) => [t.nombre, t.id]))
+  const idDeNombre = (nombre: string): string => {
+    const existente = porNombre.get(nombre)
+    if (existente) return existente
+    const id = nuevoId()
+    tarjetasCrudas.push({
+      id, nombre, limite: 0, saldo: 0, tasaAnual: 0, diaCorte: 1, diasParaPagar: 0, pagoMensual: 0,
+    })
+    porNombre.set(nombre, id)
+    return id
+  }
+  // `tarjetaId` manda si ya viene (datos ya migrados); si no, se migra desde
+  // el texto viejo que traiga ese objeto en concreto.
+  const resolverTarjeta = (v: Partial<{ tarjetaId: unknown; categoria: unknown }>, viejo: (x: unknown) => string | undefined) =>
+    tarjetaId(v.tarjetaId) ?? (viejo(v.categoria) ? idDeNombre(viejo(v.categoria)!) : undefined)
 
   const p = (d.perfil ?? {}) as Partial<Perfil>
   return {
@@ -197,18 +237,11 @@ export function leerDatos(crudo: unknown): Datos | null {
         : Math.min(6, Math.max(0, num(p.diaSemanaCobro, 5))),
       colchonMeses: num(p.colchonMeses, 3),
     },
-    tarjetas: lista<Tarjeta>(d.tarjetas).map((t) => ({
-      id: texto(t.id) || nuevoId(),
-      nombre: texto(t.nombre, 'Tarjeta'),
-      limite: num(t.limite),
-      saldo: num(t.saldo),
-      tasaAnual: num(t.tasaAnual),
-      diaCorte: Math.min(31, Math.max(1, num(t.diaCorte, 1))),
-      diasParaPagar: num(t.diasParaPagar, 20),
-      pagoMensual: num(t.pagoMensual),
-      categoria: categoria(t.categoria),
-    })),
-    prestamos: lista<Prestamo>(d.prestamos).map((p2) => ({
+    // ⚠️ Es la MISMA referencia que sigue recibiendo tarjetas nuevas de
+    // `resolverTarjeta` mientras se migran préstamos, fijos y metas abajo —
+    // un array no copia su contenido por guardar la variable aquí primero.
+    tarjetas: tarjetasCrudas as Tarjeta[],
+    prestamos: lista<Partial<Prestamo> & { categoria?: unknown }>(d.prestamos).map((p2) => ({
       id: texto(p2.id) || nuevoId(),
       nombre: texto(p2.nombre, 'Préstamo'),
       saldo: num(p2.saldo),
@@ -216,12 +249,12 @@ export function leerDatos(crudo: unknown): Datos | null {
       pagoMensual: num(p2.pagoMensual),
       diaPago: Math.min(31, Math.max(1, num(p2.diaPago, 1))),
       plazos: leerPlazos(p2.plazos),
-      categoria: categoria(p2.categoria),
+      tarjetaId: resolverTarjeta(p2, textoLibre),
     })),
-    fijos: lista<Fijo>(d.fijos).map((f) => ({
+    fijos: lista<Partial<Fijo> & { categoria?: unknown }>(d.fijos).map((f) => ({
       id: texto(f.id) || nuevoId(),
       nombre: texto(f.nombre, 'Gasto'),
-      categoria: categoriaFijo(f.categoria),
+      tarjetaId: resolverTarjeta(f, nombreDeClaveHistorica),
       monto: num(f.monto),
       frecuencia: (['mensual', 'quincenal', 'bimestral', 'anual'] as const)
         .includes(f.frecuencia as FrecuenciaGasto) ? (f.frecuencia as FrecuenciaGasto) : 'mensual',
@@ -229,38 +262,17 @@ export function leerDatos(crudo: unknown): Datos | null {
       mesBase: f.mesBase === undefined ? undefined : Math.min(12, Math.max(1, num(f.mesBase, 1))),
       partidoPorCobro: f.partidoPorCobro === true ? true : undefined,
     })),
-    metas: lista<Meta>(d.metas).map((m) => ({
+    metas: lista<Partial<Meta> & { categoria?: unknown }>(d.metas).map((m) => ({
       id: texto(m.id) || nuevoId(),
       nombre: texto(m.nombre, 'Meta'),
       objetivo: num(m.objetivo),
       ahorrado: num(m.ahorrado),
       aportacion: num(m.aportacion),
       diaPago: Math.min(31, Math.max(1, num(m.diaPago, 1))),
-      categoria: categoria(m.categoria),
+      tarjetaId: resolverTarjeta(m, textoLibre),
       partidoPorCobro: m.partidoPorCobro === true ? true : undefined,
     })),
   }
-}
-
-/** Las categorías que ya se usaron en una tarjeta, un préstamo, un gasto fijo
-    o una meta, sin repetir — la lista «dinámica»: crece con lo que el
-    usuario escribe, no con un catálogo que alguien tuvo que adivinar de
-    antemano. Las cuatro comparten la misma bolsa a propósito: así la renta
-    que le transfieres a tu mamá y la tarjeta que le debes, o el coche que
-    pagas y el que estás ahorrando para enganchar, pueden llevar la misma
-    etiqueta («Mamá», «Auto») y leerse como una sola cosa aunque vivan en
-    listas distintas. */
-export function categoriasUsadas(datos: Datos): string[] {
-  const vistas = new Set<string>()
-  for (const c of [
-    ...datos.tarjetas.map((t) => t.categoria),
-    ...datos.prestamos.map((p) => p.categoria),
-    ...datos.fijos.map((f) => f.categoria),
-    ...datos.metas.map((m) => m.categoria),
-  ]) {
-    if (c) vistas.add(c)
-  }
-  return [...vistas].sort((a, b) => a.localeCompare(b, 'es'))
 }
 
 /** Los plazos entran enteros o no entran. Un bloque a medias —con las

@@ -8,7 +8,6 @@ import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import InsightsRounded from '@mui/icons-material/InsightsRounded'
 
-import { categoriasUsadas } from '../../shared/almacen/datos'
 import { useAlmacen } from '../../shared/almacen/Almacen'
 import { historicoDeDeuda, resumenDeDeuda } from '../../shared/finanzas/amortizacion'
 import {
@@ -30,7 +29,6 @@ import { GraficaDeProyeccion } from './GraficaDeProyeccion'
 export default function PantallaEstadisticas() {
   const { datos } = useAlmacen()
   const [filtro, setFiltro] = useState<string | null>(null)
-  const categorias = useMemo(() => categoriasUsadas(datos), [datos])
 
   // ⚠️ Al CIERRE de la quincena en curso, no a hoy — es la misma fecha con la
   // que abre Inicio. Con `hoy()` las dos pantallas decían cifras distintas de
@@ -106,11 +104,11 @@ export default function PantallaEstadisticas() {
         </CardContent>
       </Card>
 
-      {/* El filtro: elegir una categoría («Auto», «Mamá»…) separa lo que
+      {/* El filtro: elegir una tarjeta («Auto», «Mamá»…) separa lo que
           DEBES de lo que AHORRAS y de lo que pagas FIJO cada mes — nunca
           sumado en un solo número, que es como se confunde el coche-deuda
           con el coche-ahorro. */}
-      {categorias.length > 0 && (
+      {datos.tarjetas.length > 0 && (
         <Box className="sube" style={{ animationDelay: '.1s' }}>
           <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
             <Chip
@@ -118,11 +116,11 @@ export default function PantallaEstadisticas() {
               color={filtro === null ? 'primary' : undefined}
               variant={filtro === null ? 'filled' : 'outlined'}
             />
-            {categorias.map((c) => (
+            {datos.tarjetas.map((t) => (
               <Chip
-                key={c} label={c} size="small" onClick={() => setFiltro(c)}
-                color={filtro === c ? 'primary' : undefined}
-                variant={filtro === c ? 'filled' : 'outlined'}
+                key={t.id} label={t.nombre} size="small" onClick={() => setFiltro(t.id)}
+                color={filtro === t.id ? 'primary' : undefined}
+                variant={filtro === t.id ? 'filled' : 'outlined'}
               />
             ))}
           </Stack>

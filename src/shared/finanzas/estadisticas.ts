@@ -47,22 +47,30 @@ export function proyeccionMensual(datos: Datos, ref = hoy(), topeMeses = 24) {
   return meses
 }
 
-/** En qué está repartida la deuda que falta, por categoría — «Tarjeta de
-    mamá», «Auto»…—, de mayor a menor. Van tarjetas y préstamos juntos: la
-    categoría ya dice de qué tipo es cada una, así que separarlas de nuevo
-    aquí sería la misma pregunta dos veces. Lo sin categoría se agrupa aparte
-    en vez de desaparecer: una deuda sin etiquetar sigue siendo deuda. */
+/** La clave de los préstamos, fijos y metas que no se ligaron a ninguna
+    tarjeta — siguen contando, solo que agrupados aparte en vez de
+    desaparecer del reparto. */
+const SIN_TARJETA = '__sin_tarjeta__'
+
+const nombreDeTarjeta = (datos: Datos, id: string) =>
+  id === SIN_TARJETA ? 'Sin tarjeta' : (datos.tarjetas.find((t) => t.id === id)?.nombre ?? 'Sin tarjeta')
+
+/** En qué está repartida la deuda que falta, por tarjeta — «Mamá», «Auto»…
+    —, de mayor a menor. Una tarjeta de verdad debe su propio saldo
+    revolvente; un préstamo liga el suyo por `tarjetaId`. Van juntos porque
+    la tarjeta ya dice de qué tipo es cada uno — separarlos de nuevo aquí
+    sería la misma pregunta dos veces. */
 export function repartoDeudaPorCategoria(datos: Datos, ref = hoy()) {
-  const porCategoria = new Map<string, number>()
-  const anota = (categoria: string | undefined, monto: number) => {
+  const porTarjeta = new Map<string, number>()
+  const anota = (id: string | undefined, monto: number) => {
     if (monto <= 0) return
-    const clave = categoria ?? 'Sin categoría'
-    porCategoria.set(clave, (porCategoria.get(clave) ?? 0) + monto)
+    const clave = id ?? SIN_TARJETA
+    porTarjeta.set(clave, (porTarjeta.get(clave) ?? 0) + monto)
   }
-  for (const p of datos.prestamos) anota(p.categoria, saldoDe(p, ref))
-  for (const t of datos.tarjetas) anota(t.categoria, t.saldo)
-  return [...porCategoria]
-    .map(([categoria, monto]) => ({ categoria, monto }))
+  for (const t of datos.tarjetas) anota(t.id, t.saldo)
+  for (const p of datos.prestamos) anota(p.tarjetaId, saldoDe(p, ref))
+  return [...porTarjeta]
+    .map(([id, monto]) => ({ categoria: nombreDeTarjeta(datos, id), monto }))
     .sort((a, b) => b.monto - a.monto)
 }
 
@@ -84,40 +92,41 @@ export function proximasEnCaer(datos: Datos, ref = hoy()) {
     .sort((a, b) => a.fin.getTime() - b.fin.getTime())
 }
 
-/** En qué se va tu gasto fijo cada mes, por categoría — renta, servicios,
+/** En qué se va tu gasto fijo cada mes, por tarjeta — renta, servicios,
     suscripciones… —, de mayor a menor. Es el mismo trato que
     `repartoDeudaPorCategoria`: sin esto, «suscripciones» vive escondido
     dentro de una lista junto con la renta y nadie nota cuánto suma de
     verdad. */
 export function repartoFijoPorCategoria(datos: Datos) {
-  const porCategoria = new Map<string, number>()
+  const porTarjeta = new Map<string, number>()
   for (const f of datos.fijos) {
-    const clave = f.categoria ?? 'Sin categoría'
-    porCategoria.set(clave, (porCategoria.get(clave) ?? 0) + costoMensual(f))
+    const clave = f.tarjetaId ?? SIN_TARJETA
+    porTarjeta.set(clave, (porTarjeta.get(clave) ?? 0) + costoMensual(f))
   }
-  return [...porCategoria]
-    .map(([categoria, monto]) => ({ categoria, monto }))
+  return [...porTarjeta]
+    .map(([id, monto]) => ({ categoria: nombreDeTarjeta(datos, id), monto }))
     .filter((c) => c.monto > 0)
     .sort((a, b) => b.monto - a.monto)
 }
 
-/** Lo que hay de una categoría, separado por lo que ES cada cosa — deuda,
+/** Lo que hay de una tarjeta, separado por lo que ES cada cosa — deuda,
     ahorro, gasto fijo recurrente—, nunca sumado en un solo número: debes
     $300 mil del coche y a la vez llevas $50 mil ahorrados para él, y esas
     dos cifras no se restan ni se mezclan, son dos preguntas distintas. Es
     el filtro «cuánto es de X» que antes había que armar a ojo repasando
     tarjetas, préstamos, fijos y metas uno por uno. */
-export function resumenDeCategoria(datos: Datos, categoria: string, ref = hoy()) {
-  const de = <T,>(lista: T[], cat: (x: T) => string | undefined) => lista.filter((x) => cat(x) === categoria)
+export function resumenDeCategoria(datos: Datos, tarjetaId: string, ref = hoy()) {
+  const de = <T,>(lista: T[], id: (x: T) => string | undefined) => lista.filter((x) => id(x) === tarjetaId)
+  const tarjetaPropia = datos.tarjetas.find((t) => t.id === tarjetaId)
 
-  const debes = de(datos.prestamos, (p) => p.categoria).reduce((s, p) => s + saldoDe(p, ref), 0)
-    + de(datos.tarjetas, (t) => t.categoria).reduce((s, t) => s + t.saldo, 0)
+  const debes = de(datos.prestamos, (p) => p.tarjetaId).reduce((s, p) => s + saldoDe(p, ref), 0)
+    + (tarjetaPropia?.saldo ?? 0)
 
-  const metas = de(datos.metas, (m) => m.categoria)
+  const metas = de(datos.metas, (m) => m.tarjetaId)
   const ahorrado = metas.reduce((s, m) => s + m.ahorrado, 0)
   const objetivoAhorro = metas.reduce((s, m) => s + m.objetivo, 0)
 
-  const fijoMensual = de(datos.fijos, (f) => f.categoria).reduce((s, f) => s + costoMensual(f), 0)
+  const fijoMensual = de(datos.fijos, (f) => f.tarjetaId).reduce((s, f) => s + costoMensual(f), 0)
 
   return { debes, ahorrado, objetivoAhorro, fijoMensual }
 }

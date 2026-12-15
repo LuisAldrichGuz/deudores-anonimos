@@ -17,7 +17,6 @@ import { ACENTO } from '../../app/tema'
 import { AroDeProgreso } from '../../shared/ui/AroDeProgreso'
 import { CasillaDato } from '../../shared/ui/CasillaDato'
 import { Medidor } from '../../shared/ui/Medidor'
-import { RuedaDeCategorias } from '../../shared/ui/RuedaDeCategorias'
 import { Vacio } from '../../shared/ui/Vacio'
 import { FilaDeDeuda } from './FilaDeDeuda'
 import { SelectorDePeriodo } from './SelectorDePeriodo'
@@ -60,15 +59,23 @@ export default function PantallaResumen() {
     <Stack spacing={1.75}>
       <Box className="sube"><SelectorDePeriodo unidad={v.unidad} ventana={v.ventana} alCambiar={v.mover} /></Box>
 
-      {/* El medidor: cuánto de lo que entra ya no es tuyo. */}
+      {/* El medidor: cuánto de lo que entra ya no es tuyo. Un solo número por
+          dato — el aro dice el %, «Comprometido» dice el peso, nunca los dos
+          repitiendo la misma cifra. */}
       <Card className="sube" style={{ animationDelay: '.08s' }}>
-        <CardContent sx={{ p: 2.5 }}>
-          <Stack direction="row" sx={{ justifyContent: 'space-between', gap: 2, mb: v.porCategoria.length > 0 ? 2.5 : 0 }}>
+        <CardContent sx={{ display: 'flex', gap: 2.5, alignItems: 'center', p: 2.5 }}>
+          <AroDeProgreso
+            porcentaje={v.porcentajeGastado}
+            etiqueta="GASTADO"
+            color={v.libre < 0 ? ACENTO.alerta : ACENTO.gastado}
+          />
+          <Stack spacing={1.75} sx={{ flex: 1, minWidth: 0 }}>
             <Box>
               <Typography variant="overline" color="text.disabled" sx={{ display: 'block' }}>Comprometido</Typography>
               <Typography className="cifras" sx={{ fontWeight: 700, fontSize: '1.6875rem' }}>{pesos(v.total)}</Typography>
             </Box>
-            <Box sx={{ textAlign: 'right' }}>
+            <Divider />
+            <Box>
               <Typography variant="overline" color="text.disabled" sx={{ display: 'block' }}>
                 {v.libre < 0 ? 'Te faltan' : 'Te queda libre'}
               </Typography>
@@ -85,23 +92,6 @@ export default function PantallaResumen() {
               )}
             </Box>
           </Stack>
-
-          {/* El diagrama de pastel de verdad: una rebanada por categoría, no
-              un aro de un solo tono — para eso ya está el % de arriba. */}
-          {v.porCategoria.length > 0 ? (
-            <>
-              <Divider sx={{ mb: 2.5 }} />
-              <RuedaDeCategorias partes={v.porCategoria} />
-            </>
-          ) : (
-            <Stack direction="row" sx={{ justifyContent: 'center', pt: 1 }}>
-              <AroDeProgreso
-                porcentaje={v.porcentajeGastado}
-                etiqueta="GASTADO"
-                color={v.libre < 0 ? ACENTO.alerta : ACENTO.gastado}
-              />
-            </Stack>
-          )}
         </CardContent>
       </Card>
 

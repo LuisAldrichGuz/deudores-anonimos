@@ -2,6 +2,36 @@
 
 Qué entró y qué salió en cada versión.
 
+## 3.0.0 — 2026-12-14
+
+La categoría deja de ser una etiqueta de texto suelta: ahora es una
+**tarjeta de verdad**, ligada por `tarjetaId`.
+
+### Entró
+
+- **«A qué pertenece esto» ahora es un select sobre tus tarjetas reales**,
+  no un campo de texto con sugerencias. Préstamos, gastos fijos y metas
+  eligen una de `datos.tarjetas`; «+ Nueva tarjeta…» crea una de verdad al
+  momento (aunque sea de las que solo agrupan, sin saldo ni corte) y se
+  liga ahí mismo — la próxima vez que se abra el campo en cualquier otro
+  lado, ya está en la lista. `CampoTarjeta`, reemplaza a `CampoCategoria`.
+- **Una tarjeta puede nacer sólo para agrupar** («Auto», «Mamá»), sin
+  límite ni corte real — `esSoloEtiqueta`. No genera su propio cobro ni
+  aparece con los campos de una tarjeta de crédito que no tiene.
+- Migración automática: un JSON con la categoría vieja (de texto libre o,
+  más atrás, el catálogo cerrado de gastos fijos) crea las tarjetas que
+  falten al leerlo y liga todo por `tarjetaId` — no hace falta tocar el
+  archivo a mano.
+
+### Corrigió
+
+- **El medidor de Inicio repetía el mismo total dos veces** (en
+  «Comprometido» y otra vez en el centro del pastel) y tapaba el % de
+  gastado bajo un diagrama de colores. Vuelve a ser un solo aro con un solo
+  número: el % en el aro, el peso en el texto.
+- **El reparto por categoría enseñaba un % por rebanada que nadie pidió**:
+  ahora sólo nombre y monto.
+
 ## 2.4.0 — 2026-12-14
 
 ### Entró

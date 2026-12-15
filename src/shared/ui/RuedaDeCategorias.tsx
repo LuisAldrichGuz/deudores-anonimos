@@ -58,9 +58,6 @@ export function RuedaDeCategorias({
             <Box sx={{ width: 10, height: 10, borderRadius: .5, flexShrink: 0, bgcolor: r.color }} />
             <Typography variant="body2" noWrap sx={{ flex: 1, minWidth: 0 }}>{r.categoria}</Typography>
             <Typography variant="body2" className="cifras" color="text.secondary">{pesos(r.monto)}</Typography>
-            <Typography variant="caption" className="cifras" color="text.disabled" sx={{ width: 42, textAlign: 'right' }}>
-              {total > 0 ? Math.round((r.monto / total) * 100) : 0}%
-            </Typography>
           </Stack>
         ))}
       </Stack>
