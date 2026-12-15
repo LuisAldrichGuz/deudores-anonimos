@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import Box from '@mui/material/Box'
 import Card from '@mui/material/Card'
 import CardContent from '@mui/material/CardContent'
@@ -27,6 +27,7 @@ export default function PantallaResumen() {
   const navegar = useNavigate()
   const v = useVentana(datos)
   const deuda = useMemo(() => resumenDeDeuda(datos, v.corte), [datos, v.corte])
+  const [filtro, setFiltro] = useState<string | null>(null)
 
   const sinNada = !datos.prestamos.length && !datos.tarjetas.length
     && !datos.fijos.length && !datos.metas.length
@@ -51,8 +52,20 @@ export default function PantallaResumen() {
   const CORTO_DE: Record<'fijo' | 'tarjeta' | 'prestamo', string> = {
     fijo: 'Fijos', tarjeta: 'Tarjetas', prestamo: 'Préstamos',
   }
+  // Filtrado por tarjeta: las mismas filas de siempre, pero sólo las de la
+  // tarjeta elegida — «¿cuándo le toca a Mamá esta quincena?» sin tener que
+  // repasar las cuatro listas a ojo buscando su etiqueta.
+  const gruposVista = filtro
+    ? v.grupos
+      .map((g) => {
+        const filas = g.filas.filter((f) => f.tarjetaId === filtro)
+        return { ...g, filas, subtotal: filas.reduce((s, f) => s + f.monto, 0) }
+      })
+      .filter((g) => g.filas.length > 0)
+    : v.grupos
+
   const comparables = (['fijo', 'tarjeta', 'prestamo'] as const)
-    .map((grupo) => ({ grupo, subtotal: v.grupos.find((g) => g.grupo === grupo)?.subtotal ?? 0 }))
+    .map((grupo) => ({ grupo, subtotal: gruposVista.find((g) => g.grupo === grupo)?.subtotal ?? 0 }))
     .filter((c) => c.subtotal > 0)
 
   return (
@@ -95,6 +108,25 @@ export default function PantallaResumen() {
         </CardContent>
       </Card>
 
+      {/* El filtro: «¿cuándo le toca a Mamá esta quincena?» sin repasar las
+          cuatro listas buscando su etiqueta. */}
+      {datos.tarjetas.length > 0 && (
+        <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }} className="sube" style={{ animationDelay: '.11s' }}>
+          <Chip
+            label="Todas" size="small" onClick={() => setFiltro(null)}
+            color={filtro === null ? 'primary' : undefined}
+            variant={filtro === null ? 'filled' : 'outlined'}
+          />
+          {datos.tarjetas.map((t) => (
+            <Chip
+              key={t.id} label={t.nombre} size="small" onClick={() => setFiltro(t.id)}
+              color={filtro === t.id ? 'primary' : undefined}
+              variant={filtro === t.id ? 'filled' : 'outlined'}
+            />
+          ))}
+        </Stack>
+      )}
+
       {/* Fijos, tarjetas y préstamos: tres cosas distintas cuando toca apretar.
           En caja angosta (tres en fila) no cabe un rótulo y una cifra codo a
           codo sin cortarse — por eso aquí no es un `Medidor`, es la misma
@@ -131,24 +163,25 @@ export default function PantallaResumen() {
         </Card>
       )}
 
-      {v.grupos.length === 0 && (
+      {gruposVista.length === 0 && (
         <Card className="sube" style={{ animationDelay: '.26s' }}>
           <CardContent><Typography color="text.secondary">Nada que pagar.</Typography></CardContent>
         </Card>
       )}
 
-      {v.grupos.map((g, i) => (
+      {gruposVista.map((g, i) => (
         <Card key={g.grupo} className="sube" style={{ animationDelay: `${0.26 + i * 0.06}s` }}>
           <CardContent>
-            <Stack direction="row" sx={{ justifyContent: 'space-between', mb: g.porCategoria.length > 0 ? 1.25 : 2, gap: 2 }}>
+            <Stack direction="row" sx={{ justifyContent: 'space-between', mb: !filtro && g.porCategoria.length > 0 ? 1.25 : 2, gap: 2 }}>
               <Typography variant="overline" color="text.disabled">{TITULO_DE[g.grupo]}</Typography>
               <Typography variant="overline" className="cifras" sx={{ fontWeight: 700 }}>{pesos(g.subtotal)}</Typography>
             </Stack>
 
             {/* Cuánto de este grupo es de cada categoría, en ESTA ventana —
                 sin esto, «cuánto es de mi coche esta quincena» había que
-                sumarlo a ojo entre las filas de abajo. */}
-            {g.porCategoria.length > 0 && (
+                sumarlo a ojo entre las filas de abajo. Filtrado ya a una
+                tarjeta, esto sería la misma etiqueta repetida. */}
+            {!filtro && g.porCategoria.length > 0 && (
               <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap', mb: 2 }}>
                 {g.porCategoria.map((c) => (
                   <Chip key={c.categoria} size="small" variant="outlined"
@@ -160,7 +193,7 @@ export default function PantallaResumen() {
             <Stack divider={<Divider />} spacing={2.5}>
               {g.filas.map((c) => (
                 <FilaDeDeuda key={c.id} nombre={c.nombre} monto={c.monto}
-                  prestamo={c.prestamo} categoria={c.categoria} corte={v.corte} />
+                  prestamo={c.prestamo} categoria={filtro ? undefined : c.categoria} fecha={c.fecha} corte={v.corte} />
               ))}
             </Stack>
           </CardContent>

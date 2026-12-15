@@ -1,4 +1,5 @@
 import Box from '@mui/material/Box'
+import Button from '@mui/material/Button'
 import IconButton from '@mui/material/IconButton'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
@@ -9,7 +10,7 @@ import { moverVentana, ventanaDe, NOMBRE_UNIDAD } from '../../shared/finanzas/ve
 import type { Unidad, Ventana } from '../../shared/finanzas/ventanas'
 import { MESES, textoFechaCorta } from '../../shared/finanzas/fechas'
 
-const UNIDADES: Unidad[] = ['semana', 'quincena', 'mes']
+const UNIDADES: Unidad[] = ['semana', 'quincena', 'mes', 'año']
 
 /* El cursor de tiempo de toda la pantalla: qué tan ancha es la ventana y en
    cuál estás parado. Se sacó a su propio archivo porque lo que cuelga de él
@@ -59,11 +60,26 @@ export function SelectorDePeriodo({
           <ChevronRightRounded />
         </IconButton>
       </Stack>
+
+      {/* Después de navegar con las flechas, volver al momento en que estás
+          parado de verdad — sin esto, había que ir dando clic hasta
+          encontrarlo de nuevo. Sólo aparece cuando hace falta. */}
+      {!esHoy(unidad, ventana) && (
+        <Button size="small" onClick={() => alCambiar(unidad, ventanaDe(unidad))} sx={{ alignSelf: 'center' }}>
+          Hoy
+        </Button>
+      )}
     </Stack>
   )
 }
 
+function esHoy(unidad: Unidad, v: Ventana): boolean {
+  const actual = ventanaDe(unidad)
+  return v.inicio.getTime() === actual.inicio.getTime() && v.fin.getTime() === actual.fin.getTime()
+}
+
 function titulo(unidad: Unidad, v: Ventana): string {
+  if (unidad === 'año') return `${v.inicio.getFullYear()}`
   if (unidad === 'mes') return `${MESES[v.inicio.getMonth()]} ${v.inicio.getFullYear()}`
   return `${textoFechaCorta(v.inicio)} – ${textoFechaCorta(v.fin)}`
 }

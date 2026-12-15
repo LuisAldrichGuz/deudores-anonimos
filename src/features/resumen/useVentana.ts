@@ -35,25 +35,27 @@ export function useVentana(datos: Datos) {
   const grupos = useMemo(() => {
     const salidas = eventosEnRango(datos, ventana.inicio, ventana.fin).filter(esSalida)
     // Un mismo origen puede caer dos veces en la ventana (un gasto quincenal
-    // dentro de un mes): se suman, o saldría repetido.
-    const suma = new Map<string, { nombre: string; monto: number; grupo: Grupo }>()
+    // dentro de un mes): se suman, o saldría repetido. La fecha que se
+    // enseña es la PRIMERA de las suyas — «¿cuándo me toca?» quiere un día,
+    // no un rango.
+    const suma = new Map<string, { nombre: string; monto: number; grupo: Grupo; fecha: Date }>()
     for (const e of salidas) {
       const previo = suma.get(e.origenId)
-      if (previo) previo.monto += e.monto
-      else suma.set(e.origenId, { nombre: e.nombre, monto: e.monto, grupo: GRUPO_DE[e.tipo] })
+      if (previo) { previo.monto += e.monto; if (e.fecha < previo.fecha) previo.fecha = e.fecha }
+      else suma.set(e.origenId, { nombre: e.nombre, monto: e.monto, grupo: GRUPO_DE[e.tipo], fecha: e.fecha })
     }
     // La tarjeta a la que pertenece viaja con el concepto para que la
-    // portada pueda enseñar su nombre junto al monto — buscada por id
-    // porque el evento no la trae. Una tarjeta no pertenece a otra tarjeta,
-    // así que un evento tipo 'tarjeta' (el pago de la tarjeta misma) nunca
-    // tiene una propia.
+    // portada pueda enseñar su nombre junto al monto, y para poder FILTRAR
+    // por ella — buscada por id porque el evento no la trae. Una tarjeta no
+    // pertenece a otra tarjeta, así que un evento tipo 'tarjeta' (el pago de
+    // la tarjeta misma) nunca tiene una propia.
     const conceptos = [...suma].map(([id, v]) => {
       const prestamo = datos.prestamos.find((p) => p.id === id)
       const fijo = datos.fijos.find((f) => f.id === id)
       const meta = datos.metas.find((m) => m.id === id)
       const tarjetaId = prestamo?.tarjetaId ?? fijo?.tarjetaId ?? meta?.tarjetaId
       const categoria = tarjetaId ? datos.tarjetas.find((t) => t.id === tarjetaId)?.nombre : undefined
-      return { id, ...v, prestamo, categoria }
+      return { id, ...v, prestamo, tarjetaId, categoria }
     })
     return ORDEN
       .map((grupo) => {

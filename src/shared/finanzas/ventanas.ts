@@ -8,7 +8,7 @@ import { diasEnMes, fechaDelMes, hoy, sumarDias } from './fechas'
    momento: «¿qué me cae esta semana?» cuando andas corto, «¿y este mes?»
    cuando estás planeando. */
 
-export type Unidad = 'semana' | 'quincena' | 'mes'
+export type Unidad = 'semana' | 'quincena' | 'mes' | 'año'
 
 export type Ventana = { inicio: Date; fin: Date }
 
@@ -16,6 +16,7 @@ export const NOMBRE_UNIDAD: Record<Unidad, string> = {
   semana: 'Semana',
   quincena: 'Quincena',
   mes: 'Mes',
+  año: 'Año',
 }
 
 /** La ventana en la que cae esa fecha. */
@@ -35,12 +36,15 @@ export function ventanaDe(unidad: Unidad, f = hoy()): Ventana {
       : { inicio: new Date(anio, mes, 16), fin: new Date(anio, mes, diasEnMes(anio, mes)) }
   }
 
+  if (unidad === 'año') return { inicio: new Date(anio, 0, 1), fin: new Date(anio, 11, 31) }
+
   return { inicio: new Date(anio, mes, 1), fin: new Date(anio, mes, diasEnMes(anio, mes)) }
 }
 
 /** La ventana `n` posiciones adelante (o atrás, con negativo). */
 export function moverVentana(unidad: Unidad, v: Ventana, n: number): Ventana {
   if (unidad === 'semana') return ventanaDe(unidad, sumarDias(v.inicio, n * 7))
+  if (unidad === 'año') return ventanaDe(unidad, new Date(v.inicio.getFullYear() + n, 0, 1))
   if (unidad === 'mes') return ventanaDe(unidad, new Date(v.inicio.getFullYear(), v.inicio.getMonth() + n, 1))
   // Cada quincena es un número corrido (dos por mes). Sumarle n y volver a
   // año/mes/mitad es trivial; hacerlo con sumas de días y meses es donde

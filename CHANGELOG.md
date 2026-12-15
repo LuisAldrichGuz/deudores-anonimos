@@ -2,6 +2,21 @@
 
 Qué entró y qué salió en cada versión.
 
+## 3.1.0 — 2026-12-14
+
+### Entró
+
+- **Filtro por tarjeta en Inicio**: los mismos chips de Estadísticas, pero
+  sobre la ventana de tiempo que estés viendo — tocas «Mamá» y la lista se
+  reduce a lo suyo, con el subtotal y las tres casillas recalculados.
+- **Cada fila ya dice CUÁNDO cae**, no sólo cuánto — antes había que
+  adivinarlo nada más por estar parado en «1-15 dic».
+- **Botón «Hoy»**: después de navegar con las flechas, un toque regresa al
+  periodo en que estás parado de verdad — antes había que darle a la
+  flecha de vuelta hasta encontrarlo.
+- **Unidad «Año»**, junto a semana/quincena/mes, para ver el total del año
+  completo.
+
 ## 3.0.0 — 2026-12-14
 
 La categoría deja de ser una etiqueta de texto suelta: ahora es una
