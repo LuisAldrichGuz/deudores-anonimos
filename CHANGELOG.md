@@ -2,6 +2,25 @@
 
 Qué entró y qué salió en cada versión.
 
+## 3.4.0 — 2026-12-14
+
+### Entró
+
+- **Total, junto a Pagas y Ahorras**, al filtrar por tarjeta en Inicio —
+  Pagas y Ahorras se quedan separados, pero Total los suma para
+  «¿cuánto me cuesta esta categoría entera?», sin que lo tengas que sumar
+  tú. `RuedaDeCategorias` gana `horizontal`: la rueda a la izquierda y su
+  leyenda a los lados, como ya estaba ordenado el resto del panel.
+- **Filtro de tarjetas con el mismo tamaño que el selector de periodo**
+  (`FiltroTarjetas`, nuevo, compartido entre Inicio y Estadísticas) — antes
+  eran chips chiquitos, perdidos.
+
+### Corrigió
+
+- **Cada ficha de Fijos/Préstamos/Ahorro repetía la categoría dos veces**:
+  un resumen arriba del header y, otra vez, el chip de cada fila. Se quitó
+  el de arriba — cada fila ya dice de quién es.
+
 ## 3.3.0 — 2026-12-14
 
 ### Corrigió

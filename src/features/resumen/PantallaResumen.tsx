@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react'
 import Box from '@mui/material/Box'
 import Card from '@mui/material/Card'
 import CardContent from '@mui/material/CardContent'
-import Chip from '@mui/material/Chip'
 import Divider from '@mui/material/Divider'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
@@ -16,6 +15,7 @@ import { pesos, porcentaje } from '../../shared/formato/moneda'
 import { ACENTO } from '../../app/tema'
 import { AroDeProgreso } from '../../shared/ui/AroDeProgreso'
 import { CasillaDato } from '../../shared/ui/CasillaDato'
+import { FiltroTarjetas } from '../../shared/ui/FiltroTarjetas'
 import { Medidor } from '../../shared/ui/Medidor'
 import { RuedaDeCategorias } from '../../shared/ui/RuedaDeCategorias'
 import { Vacio } from '../../shared/ui/Vacio'
@@ -112,7 +112,7 @@ export default function PantallaResumen() {
 
           {v.porCategoria.length > 0 ? (
             <RuedaDeCategorias
-              partes={v.porCategoria} base={v.ingreso}
+              partes={v.porCategoria} base={v.ingreso} horizontal tamano={116} grosor={13}
               centro={`${Math.round(v.porcentajeGastado)}%`} etiquetaCentro="GASTADO"
             />
           ) : (
@@ -130,29 +130,18 @@ export default function PantallaResumen() {
       {/* El filtro: «¿cuándo le toca a Mamá esta quincena?» sin repasar las
           cuatro listas buscando su etiqueta. */}
       {datos.tarjetas.length > 0 && (
-        <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }} className="sube" style={{ animationDelay: '.11s' }}>
-          <Chip
-            label="Todas" size="small" onClick={() => setFiltro(null)}
-            color={filtro === null ? 'primary' : undefined}
-            variant={filtro === null ? 'filled' : 'outlined'}
-          />
-          {datos.tarjetas.map((t) => (
-            <Chip
-              key={t.id} label={t.nombre} size="small" onClick={() => setFiltro(t.id)}
-              color={filtro === t.id ? 'primary' : undefined}
-              variant={filtro === t.id ? 'filled' : 'outlined'}
-            />
-          ))}
-        </Stack>
+        <Box className="sube" style={{ animationDelay: '.11s' }}>
+          <FiltroTarjetas tarjetas={datos.tarjetas} filtro={filtro} alCambiar={setFiltro} />
+        </Box>
       )}
 
       {/* El número exacto que vas a transferir o repartir — nunca a ojo
-          sumando las cajas de abajo. Pagas y Ahorras van SEPARADOS, no
-          sumados: son dos preguntas distintas, y sumarlas sería la misma
-          confusión de siempre entre lo que debes y lo que apartas. Los dos
-          se enseñan siempre que hay filtro, aunque alguno sea $0 — para que
-          quede claro que no se te escapó nada, no para adivinar cuál de los
-          dos faltaba. */}
+          sumando las cajas de abajo. Pagas y Ahorras se ENSEÑAN separados
+          —son dos preguntas distintas— pero Total SÍ los suma: es la
+          respuesta a «¿cuánto me cuesta esta categoría en total, sea para
+          pagar o para apartar?», y sin él había que sumarlos a mano, que es
+          justo lo que este número existe para evitar. Los tres se enseñan
+          siempre que hay filtro, aunque alguno sea $0. */}
       {filtro && (
         <Card className="sube" style={{ animationDelay: '.12s' }} sx={{ borderColor: 'primary.main' }}>
           <CardContent>
@@ -162,14 +151,20 @@ export default function PantallaResumen() {
             <Stack direction="row" sx={{ gap: 2 }}>
               <Box sx={{ flex: 1, minWidth: 0 }}>
                 <Typography variant="caption" color="text.secondary">Pagas</Typography>
-                <Typography className="cifras" noWrap sx={{ fontWeight: 700, fontSize: '1.375rem', color: 'primary.main' }}>
+                <Typography className="cifras" noWrap sx={{ fontWeight: 700, fontSize: '1.25rem', color: 'primary.main' }}>
                   {pesos(gruposVista.filter((g) => g.grupo !== 'ahorro').reduce((s, g) => s + g.subtotal, 0))}
                 </Typography>
               </Box>
               <Box sx={{ flex: 1, minWidth: 0 }}>
                 <Typography variant="caption" color="text.secondary">Ahorras</Typography>
-                <Typography className="cifras" noWrap sx={{ fontWeight: 700, fontSize: '1.375rem', color: ACENTO.libre }}>
+                <Typography className="cifras" noWrap sx={{ fontWeight: 700, fontSize: '1.25rem', color: ACENTO.libre }}>
                   {pesos(gruposVista.find((g) => g.grupo === 'ahorro')?.subtotal ?? 0)}
+                </Typography>
+              </Box>
+              <Box sx={{ flex: 1, minWidth: 0 }}>
+                <Typography variant="caption" color="text.secondary">Total</Typography>
+                <Typography className="cifras" noWrap sx={{ fontWeight: 700, fontSize: '1.25rem' }}>
+                  {pesos(gruposVista.reduce((s, g) => s + g.subtotal, 0))}
                 </Typography>
               </Box>
             </Stack>
@@ -222,24 +217,14 @@ export default function PantallaResumen() {
       {gruposVista.map((g, i) => (
         <Card key={g.grupo} className="sube" style={{ animationDelay: `${0.26 + i * 0.06}s` }}>
           <CardContent>
-            <Stack direction="row" sx={{ justifyContent: 'space-between', mb: !filtro && g.porCategoria.length > 0 ? 1.25 : 2, gap: 2 }}>
+            <Stack direction="row" sx={{ justifyContent: 'space-between', mb: 2, gap: 2 }}>
               <Typography variant="overline" color="text.disabled">{TITULO_DE[g.grupo]}</Typography>
               <Typography variant="overline" className="cifras" sx={{ fontWeight: 700 }}>{pesos(g.subtotal)}</Typography>
             </Stack>
 
-            {/* Cuánto de este grupo es de cada categoría, en ESTA ventana —
-                sin esto, «cuánto es de mi coche esta quincena» había que
-                sumarlo a ojo entre las filas de abajo. Filtrado ya a una
-                tarjeta, esto sería la misma etiqueta repetida. */}
-            {!filtro && g.porCategoria.length > 0 && (
-              <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap', mb: 2 }}>
-                {g.porCategoria.map((c) => (
-                  <Chip key={c.categoria} size="small" variant="outlined"
-                    label={`${c.categoria} · ${pesos(c.monto)}`} />
-                ))}
-              </Stack>
-            )}
-
+            {/* ⚠️ Sin resumen de categoría aquí arriba a propósito: cada fila
+                de abajo YA trae su propia tarjeta — ponerlo dos veces sería
+                la misma etiqueta repetida por cada concepto que tuviera. */}
             <Stack divider={<Divider />} spacing={2.5}>
               {g.filas.map((c) => (
                 <FilaDeDeuda key={c.id} nombre={c.nombre} monto={c.monto}

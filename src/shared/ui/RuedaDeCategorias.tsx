@@ -15,7 +15,7 @@ import { pesos } from '../formato/moneda'
     gastado del sueldo en la misma tarjeta, se le pasa `base` (el ingreso) y
     el centro — nunca se dibujan los dos círculos uno encima del otro. */
 export function RuedaDeCategorias({
-  partes, base, centro, etiquetaCentro, tamano = 148, grosor = 18,
+  partes, base, centro, etiquetaCentro, tamano = 148, grosor = 18, horizontal = false,
 }: {
   partes: { categoria: string; monto: number }[]
   /** Contra qué se mide cada rebanada. Por default, la suma de las partes
@@ -29,6 +29,10 @@ export function RuedaDeCategorias({
   etiquetaCentro?: string
   tamano?: number
   grosor?: number
+  /** La rueda a la izquierda y su leyenda a los lados, en vez de apilada
+      abajo — para cuando hay sitio de sobra a lo ancho y apilar sería
+      desperdiciarlo. */
+  horizontal?: boolean
 }) {
   const sumaPartes = partes.reduce((s, p) => s + p.monto, 0)
   const denominador = base ?? sumaPartes
@@ -48,7 +52,8 @@ export function RuedaDeCategorias({
   })
 
   return (
-    <Stack spacing={2} sx={{ alignItems: 'center' }}>
+    <Stack direction={horizontal ? 'row' : 'column'} spacing={horizontal ? 2.5 : 2}
+      sx={{ alignItems: 'center' }}>
       <Box component="svg" width={tamano} height={tamano} viewBox={`0 0 ${tamano} ${tamano}`}
         sx={{ flexShrink: 0, display: 'block' }} role="img" aria-label={`Reparto por categoría, ${pesos(sumaPartes)} en total`}>
         <Box component="circle" cx={tamano / 2} cy={tamano / 2} r={radio} fill="none" strokeWidth={grosor}
@@ -76,7 +81,7 @@ export function RuedaDeCategorias({
         )}
       </Box>
 
-      <Stack spacing={1} sx={{ width: '100%' }}>
+      <Stack spacing={1} sx={{ width: horizontal ? undefined : '100%', flex: horizontal ? 1 : undefined, minWidth: 0 }}>
         {rebanadas.map((r) => (
           <Stack key={r.categoria} direction="row" spacing={1.25} sx={{ alignItems: 'center' }}>
             <Box sx={{ width: 10, height: 10, borderRadius: .5, flexShrink: 0, bgcolor: r.color }} />

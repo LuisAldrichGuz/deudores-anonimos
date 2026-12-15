@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react'
 import Box from '@mui/material/Box'
 import Card from '@mui/material/Card'
 import CardContent from '@mui/material/CardContent'
-import Chip from '@mui/material/Chip'
 import Divider from '@mui/material/Divider'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
@@ -22,6 +21,7 @@ import { pesos, porcentaje, textoDuracion } from '../../shared/formato/moneda'
 import { ACENTO } from '../../app/tema'
 import { AroDeProgreso } from '../../shared/ui/AroDeProgreso'
 import { CasillaDato } from '../../shared/ui/CasillaDato'
+import { FiltroTarjetas } from '../../shared/ui/FiltroTarjetas'
 import { RuedaDeCategorias } from '../../shared/ui/RuedaDeCategorias'
 import { Vacio } from '../../shared/ui/Vacio'
 import { GraficaDeProyeccion } from './GraficaDeProyeccion'
@@ -110,20 +110,7 @@ export default function PantallaEstadisticas() {
           con el coche-ahorro. */}
       {datos.tarjetas.length > 0 && (
         <Box className="sube" style={{ animationDelay: '.1s' }}>
-          <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
-            <Chip
-              label="Todas" size="small" onClick={() => setFiltro(null)}
-              color={filtro === null ? 'primary' : undefined}
-              variant={filtro === null ? 'filled' : 'outlined'}
-            />
-            {datos.tarjetas.map((t) => (
-              <Chip
-                key={t.id} label={t.nombre} size="small" onClick={() => setFiltro(t.id)}
-                color={filtro === t.id ? 'primary' : undefined}
-                variant={filtro === t.id ? 'filled' : 'outlined'}
-              />
-            ))}
-          </Stack>
+          <FiltroTarjetas tarjetas={datos.tarjetas} filtro={filtro} alCambiar={setFiltro} />
         </Box>
       )}
 
