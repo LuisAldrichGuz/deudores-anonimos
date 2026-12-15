@@ -1,46 +1,44 @@
 import { useState } from 'react'
-import Autocomplete from '@mui/material/Autocomplete'
+import MenuItem from '@mui/material/MenuItem'
 import TextField from '@mui/material/TextField'
 
-/** La clasificación libre de una tarjeta, un préstamo o una meta: escribes
-    la que quieras («Auto», «Boda») y la próxima vez que abras el campo en
-    CUALQUIERA de los tres ya está en la lista — es la bolsa que arma
-    `categoriasUsadas`. No hay catálogo que mantener: lo cierra el uso.
+const NUEVA = '__nueva__'
+const SIN_CATEGORIA = '__ninguna__'
 
-    ⚠️ El texto que se teclea vive en un estado PROPIO (`texto`), no en
-    `valor` directamente: avisar hacia arriba en cada tecla metería un
-    `value` nuevo en cada reproceso, y MUI cierra el desplegable en cuanto
-    el `value` controlado cambia solo — se probó y el menú de sugerencias
-    nunca llegaba a abrir. Se avisa al elegir una opción o al salir del
-    campo, que es cuando el texto ya es definitivo.
-
-    ⚠️ Y el desplegable se abre SOLO: por default, MUI no enseña las
-    sugerencias hasta que escribes algo, así que en el celular se ve como un
-    campo de texto cualquiera, sin pinta de lista — nadie adivina que ahí
-    viven sus categorías ya usadas. Con `open` controlado y abriéndolo al
-    enfocar, se ve y se usa como el selector que es. */
+/** La clasificación de una tarjeta, un préstamo, un gasto fijo o una meta:
+    un SELECT de verdad — no un campo de texto —, con las categorías que ya
+    se usaron en cualquiera de los cuatro como opciones. Para una que no
+    existe todavía, «+ Nueva categoría…» abre un campo de texto una sola
+    vez; en cuanto se guarda, la próxima vez ya sale en la lista — la arma
+    `categoriasUsadas`, no un catálogo que alguien tenga que mantener. */
 export function CampoCategoria({ valor, sugerencias, alCambiar }: {
   valor: string | undefined
   sugerencias: string[]
   alCambiar: (v: string | undefined) => void
 }) {
-  const [texto, setTexto] = useState(valor ?? '')
-  const [abierto, setAbierto] = useState(false)
-  const confirmar = (t: string) => alCambiar(t.trim() || undefined)
+  const [creando, setCreando] = useState(false)
+
+  if (creando) {
+    return (
+      <TextField
+        label="Nombre de la categoría" autoFocus value={valor ?? ''}
+        onChange={(e) => alCambiar(e.target.value || undefined)}
+        onBlur={() => { if (!valor) setCreando(false) }}
+      />
+    )
+  }
 
   return (
-    <Autocomplete
-      freeSolo
-      options={sugerencias}
-      inputValue={texto}
-      open={abierto}
-      onOpen={() => setAbierto(true)}
-      onClose={() => setAbierto(false)}
-      onFocus={() => setAbierto(true)}
-      onInputChange={(_, nuevoTexto) => setTexto(nuevoTexto)}
-      onChange={(_, nuevo) => { confirmar(nuevo ?? ''); setAbierto(false) }}
-      onBlur={() => confirmar(texto)}
-      renderInput={(params) => <TextField {...params} label="Categoría (opcional)" />}
-    />
+    <TextField
+      select label="Categoría" value={valor ?? SIN_CATEGORIA}
+      onChange={(e) => {
+        if (e.target.value === NUEVA) { setCreando(true); alCambiar(undefined); return }
+        alCambiar(e.target.value === SIN_CATEGORIA ? undefined : e.target.value)
+      }}
+    >
+      <MenuItem value={SIN_CATEGORIA}>Sin categoría</MenuItem>
+      {sugerencias.map((s) => <MenuItem key={s} value={s}>{s}</MenuItem>)}
+      <MenuItem value={NUEVA}>+ Nueva categoría…</MenuItem>
+    </TextField>
   )
 }

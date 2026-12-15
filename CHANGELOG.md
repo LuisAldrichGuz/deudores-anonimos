@@ -2,6 +2,25 @@
 
 Qué entró y qué salió en cada versión.
 
+## 2.4.0 — 2026-12-14
+
+### Entró
+
+- **Diagrama de pastel de verdad**: `RuedaDeCategorias` pinta una rebanada
+  por categoría, cada una de su color y con su leyenda — ya no una barra
+  horizontal ni un aro de un solo tono. Vive en el Resumen (reemplaza el aro
+  de «gastado» en cuanto hay algo categorizado) y en las dos gráficas de
+  Estadísticas.
+- **Categoría: un select de verdad**, no un campo de texto con sugerencias.
+  «+ Nueva categoría…» abre el campo para escribir una que no existe.
+- **Meses, no «cuántos pagos»**, al armar una deuda a plazos: 12 meses son
+  12 meses, se paguen de un jalón o repartidos en 24 quincenas — la app
+  calcula sola cuántos abonos hacen falta, y los recalcula si cambias de
+  mensual a quincenal sin que tengas que hacer la cuenta.
+- **Las metas de ahorro también se pueden repartir mitad y mitad** entre tus
+  quincenas, igual que ya podían los gastos fijos — para quien tiene una
+  quincena más floja que otra.
+
 ## 2.3.0 — 2026-12-14
 
 Rediseño del catálogo de categorías: deja de ser propio de tarjetas,

@@ -48,8 +48,9 @@ export function useVentana(datos: Datos) {
     const conceptos = [...suma].map(([id, v]) => {
       const prestamo = datos.prestamos.find((p) => p.id === id)
       const tarjeta = datos.tarjetas.find((t) => t.id === id)
+      const fijo = datos.fijos.find((f) => f.id === id)
       const meta = datos.metas.find((m) => m.id === id)
-      return { id, ...v, prestamo, categoria: prestamo?.categoria ?? tarjeta?.categoria ?? meta?.categoria }
+      return { id, ...v, prestamo, categoria: prestamo?.categoria ?? tarjeta?.categoria ?? fijo?.categoria ?? meta?.categoria }
     })
     return ORDEN
       .map((grupo) => {
@@ -74,8 +75,20 @@ export function useVentana(datos: Datos) {
   const total = grupos.reduce((s, g) => s + g.subtotal, 0)
   const ingreso = ingresoEnVentana(datos.perfil, ventana)
 
+  // El pastel de la portada: TODO lo comprometido de esta ventana (fijo +
+  // tarjeta + préstamo), por categoría, SIN el ahorro — mezclarlo ahí sería
+  // la misma confusión de siempre entre lo que debes y lo que apartas.
+  const porCategoria = useMemo(() => {
+    const mapa = new Map<string, number>()
+    for (const g of grupos) {
+      if (g.grupo === 'ahorro') continue
+      for (const c of g.porCategoria) mapa.set(c.categoria, (mapa.get(c.categoria) ?? 0) + c.monto)
+    }
+    return [...mapa].map(([categoria, monto]) => ({ categoria, monto })).sort((a, b) => b.monto - a.monto)
+  }, [grupos])
+
   return {
-    unidad, ventana, grupos, total, ingreso,
+    unidad, ventana, grupos, total, ingreso, porCategoria,
     corte: ventana.fin,
     libre: ingreso - total,
     porcentajeGastado: ingreso > 0 ? (total / ingreso) * 100 : 0,

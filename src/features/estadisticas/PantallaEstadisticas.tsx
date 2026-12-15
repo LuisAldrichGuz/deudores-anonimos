@@ -21,12 +21,9 @@ import { diasEnMes, textoFecha, textoFechaCorta } from '../../shared/finanzas/fe
 import { ventanaDe, ingresoEnVentana } from '../../shared/finanzas/ventanas'
 import { pesos, porcentaje, textoDuracion } from '../../shared/formato/moneda'
 import { ACENTO } from '../../app/tema'
-
-/** Los tonos del reparto: mismo croma y luminosidad, solo cambia el tono, así
-    que ninguna rebanada pesa más que otra por su color. */
-const TONOS = ['#B39A7D', '#A5A07C', '#94A585', '#89A88E', '#88A69C', '#87A2A9']
 import { AroDeProgreso } from '../../shared/ui/AroDeProgreso'
 import { CasillaDato } from '../../shared/ui/CasillaDato'
+import { RuedaDeCategorias } from '../../shared/ui/RuedaDeCategorias'
 import { Vacio } from '../../shared/ui/Vacio'
 import { GraficaDeProyeccion } from './GraficaDeProyeccion'
 
@@ -207,21 +204,7 @@ export default function PantallaEstadisticas() {
             <Typography variant="overline" color="text.disabled" sx={{ display: 'block', mb: 2 }}>
               En qué está tu deuda
             </Typography>
-            <Stack direction="row" spacing="2px" sx={{ height: 10, borderRadius: 999, overflow: 'hidden' }}>
-              {s.reparto.map((d, i) => (
-                <Box key={d.categoria} className="crece" style={{ animationDelay: `${0.5 + i * 0.06}s` }}
-                  sx={{ flex: d.monto, bgcolor: TONOS[i % TONOS.length] }} />
-              ))}
-            </Stack>
-            <Stack spacing={1.25} sx={{ mt: 2 }}>
-              {s.reparto.map((d, i) => (
-                <Stack key={d.categoria} direction="row" spacing={1.25} sx={{ alignItems: 'center' }}>
-                  <Box sx={{ width: 8, height: 8, borderRadius: .5, flexShrink: 0, bgcolor: TONOS[i % TONOS.length] }} />
-                  <Typography variant="body2" noWrap sx={{ flex: 1, minWidth: 0 }}>{d.categoria}</Typography>
-                  <Typography variant="body2" className="cifras" color="text.secondary">{pesos(d.monto)}</Typography>
-                </Stack>
-              ))}
-            </Stack>
+            <RuedaDeCategorias partes={s.reparto} />
           </CardContent>
         </Card>
       )}
@@ -234,21 +217,7 @@ export default function PantallaEstadisticas() {
             <Typography variant="overline" color="text.disabled" sx={{ display: 'block', mb: 2 }}>
               En qué se va tu gasto fijo
             </Typography>
-            <Stack direction="row" spacing="2px" sx={{ height: 10, borderRadius: 999, overflow: 'hidden' }}>
-              {s.categorias.map((c, i) => (
-                <Box key={c.categoria} className="crece" style={{ animationDelay: `${0.56 + i * 0.06}s` }}
-                  sx={{ flex: c.monto, bgcolor: TONOS[i % TONOS.length] }} />
-              ))}
-            </Stack>
-            <Stack spacing={1.25} sx={{ mt: 2 }}>
-              {s.categorias.map((c, i) => (
-                <Stack key={c.categoria} direction="row" spacing={1.25} sx={{ alignItems: 'center' }}>
-                  <Box sx={{ width: 8, height: 8, borderRadius: .5, flexShrink: 0, bgcolor: TONOS[i % TONOS.length] }} />
-                  <Typography variant="body2" noWrap sx={{ flex: 1, minWidth: 0 }}>{c.categoria}</Typography>
-                  <Typography variant="body2" className="cifras" color="text.secondary">{pesos(c.monto)}</Typography>
-                </Stack>
-              ))}
-            </Stack>
+            <RuedaDeCategorias partes={s.categorias} />
           </CardContent>
         </Card>
       )}

@@ -1,4 +1,4 @@
-import type { Datos, Fijo, Perfil, Tarjeta } from '../almacen/datos'
+import type { Datos, Fijo, Meta, Perfil, Tarjeta } from '../almacen/datos'
 import { diasEnMes, diasEntre, fechaDelMes, hoy, sumarDias } from './fechas'
 import { fechaDePago, importeDePago } from './plazos'
 import { fechasDeCobro } from './ventanas'
@@ -62,6 +62,22 @@ function cargosDelMes(g: Fijo, perfil: Perfil, anio: number, mes: number) {
   return dias
     .filter((d) => d <= 31)
     .map((d) => ({ fecha: fechaDelMes(anio, mes, d), monto: g.monto }))
+}
+
+/** Los abonos de una meta dentro de un mes — la misma idea que
+    `cargosDelMes`: con `partidoPorCobro`, lo que apartas se reparte mitad y
+    mitad entre tus quincenas en vez de salir entero un solo día. Para quien
+    tiene una quincena más floja que otra, es la diferencia entre poder
+    ahorrar o no. */
+function cargosDeMeta(m: Meta, perfil: Perfil, anio: number, mes: number) {
+  if (m.partidoPorCobro) {
+    const cobros = fechasDeCobro(perfil, new Date(anio, mes, 1), new Date(anio, mes, diasEnMes(anio, mes)))
+      .filter((f) => f.getFullYear() === anio && f.getMonth() === mes)
+    if (cobros.length) {
+      return cobros.map((fecha) => ({ fecha, monto: m.aportacion / cobros.length }))
+    }
+  }
+  return [{ fecha: fechaDelMes(anio, mes, m.diaPago), monto: m.aportacion }]
 }
 
 /** ¿Este gasto toca en este mes? Para bimestral y anual manda `mesBase`. */
@@ -146,15 +162,16 @@ export function eventosEnRango(datos: Datos, desde: Date, hasta: Date): Evento[]
     }
 
     for (const m of datos.metas) {
-      const f = fechaDelMes(anio, mes, m.diaPago)
-      if (dentro(f) && m.aportacion > 0) {
+      if (m.aportacion <= 0) continue
+      for (const { fecha, monto } of cargosDeMeta(m, datos.perfil, anio, mes)) {
+        if (!dentro(fecha)) continue
         eventos.push({
-          id: claveEvento(m.id, f),
+          id: claveEvento(m.id, fecha),
           origenId: m.id,
           tipo: 'ahorro',
           nombre: m.nombre,
-          monto: m.aportacion,
-          fecha: f,
+          monto,
+          fecha,
           detalle: 'lo que apartas',
         })
       }

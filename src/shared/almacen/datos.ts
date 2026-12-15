@@ -126,6 +126,10 @@ export type Meta = {
   diaPago: number
   /** Ver el comentario en `Tarjeta.categoria`. */
   categoria?: string
+  /** Ver el comentario en `Fijo.partidoPorCobro` — misma idea: lo que
+      apartas se reparte mitad y mitad entre tus quincenas en vez de salir
+      entero un solo día. */
+  partidoPorCobro?: boolean
 }
 
 export type Datos = {
@@ -233,6 +237,7 @@ export function leerDatos(crudo: unknown): Datos | null {
       aportacion: num(m.aportacion),
       diaPago: Math.min(31, Math.max(1, num(m.diaPago, 1))),
       categoria: categoria(m.categoria),
+      partidoPorCobro: m.partidoPorCobro === true ? true : undefined,
     })),
   }
 }

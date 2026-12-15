@@ -11,7 +11,7 @@ import Typography from '@mui/material/Typography'
 import AccountBalanceRounded from '@mui/icons-material/AccountBalanceRounded'
 import EditRounded from '@mui/icons-material/EditRounded'
 
-import type { Prestamo } from '../../../shared/almacen/datos'
+import type { Plazos, Prestamo } from '../../../shared/almacen/datos'
 import { categoriasUsadas, nuevoId } from '../../../shared/almacen/datos'
 import { useAlmacen } from '../../../shared/almacen/Almacen'
 import { mesesParaLiquidar } from '../../../shared/finanzas/amortizacion'
@@ -98,6 +98,11 @@ function hoyISO(): string {
   return `${f.getFullYear()}-${dd(f.getMonth() + 1)}-${dd(f.getDate())}`
 }
 
+/** Cuántos MESES dura, no cuántos abonos — 24 pagos quincenales y 24 pagos
+    mensuales no duran lo mismo, y pedir «cuántos pagos» obligaba a hacer esa
+    cuenta a mano antes de escribir el número. */
+const mesesDePlazos = (p: Plazos) => Math.round(p.pagos / (p.cada === 'quincena' ? 2 : 1))
+
 function FormularioPrestamo({ valor, alCambiar }: {
   valor: Prestamo
   alCambiar: (f: (p: Prestamo) => Prestamo) => void
@@ -149,12 +154,22 @@ function FormularioPrestamo({ valor, alCambiar }: {
           <CampoDinero etiqueta="Cuánto costó" valor={plazos.total}
             alCambiar={(n) => alCambiar((p) => conPlazos(p, { total: n }))} />
           <TextField select label="Cada cuándo pagas" value={plazos.cada}
-            onChange={(e) => alCambiar((p) => conPlazos(p, { cada: e.target.value as 'mes' | 'quincena' }))}>
+            onChange={(e) => {
+              const cada = e.target.value as 'mes' | 'quincena'
+              // Los MESES que dura no cambian solo porque cambies cada cuándo
+              // pagas: 12 meses siguen siendo 12 meses, se paguen de un jalón
+              // o en dos quincenas — lo que cambia es cuántos abonos hacen
+              // falta para cubrirlos.
+              alCambiar((p) => conPlazos(p, { cada, pagos: mesesDePlazos(plazos) * (cada === 'quincena' ? 2 : 1) }))
+            }}>
             <MenuItem value="quincena">Cada quincena</MenuItem>
             <MenuItem value="mes">Cada mes</MenuItem>
           </TextField>
-          <TextField label="Cuántos pagos" type="number" value={plazos.pagos}
-            onChange={(e) => alCambiar((p) => conPlazos(p, { pagos: Math.max(1, Number(e.target.value) || 1) }))} />
+          <TextField label="Cuántos meses dura" type="number" value={mesesDePlazos(plazos)}
+            onChange={(e) => {
+              const meses = Math.max(1, Number(e.target.value) || 1)
+              alCambiar((p) => conPlazos(p, { pagos: meses * (plazos.cada === 'quincena' ? 2 : 1) }))
+            }} />
           <TextField label="Primer pago" type="date" value={plazos.inicio}
             slotProps={{ inputLabel: { shrink: true } }}
             onChange={(e) => alCambiar((p) => conPlazos(p, { inicio: e.target.value }))} />

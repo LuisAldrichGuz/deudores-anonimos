@@ -42,6 +42,12 @@ export const ACENTO = {
   alerta: '#BC938F',    // oklch(0.70 0.05 25)
 } as const
 
+/** Los tonos de un reparto por categoría — mismo croma y luminosidad, solo
+    cambia el tono, así que ninguna rebanada pesa más que otra por su color.
+    Un solo sitio porque lo pinta tanto la rueda (`RuedaDeCategorias`) como
+    su leyenda, en más de una pantalla. */
+export const TONOS_CATEGORIA = ['#B39A7D', '#A5A07C', '#94A585', '#89A88E', '#88A69C', '#87A2A9'] as const
+
 export const tema: Theme = createTheme({
   // Con esto MUI emite variables CSS: cambiar de esquema no repinta el árbol
   // de React, cambia una clase en <html>.
