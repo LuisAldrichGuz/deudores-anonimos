@@ -53,6 +53,11 @@ export type Tarjeta = {
   diasParaPagar: number
   /** Lo que piensas abonarle al mes (no el mínimo del banco: el tuyo). */
   pagoMensual: number
+  /** Libre, de las que ya se usaron en otra tarjeta, préstamo o meta — ver
+      `categoriasUsadas`. No es `CategoriaFija`: lo que clasifica una deuda o
+      un ahorro («Auto», «Boda») no se parece al catálogo cerrado de un gasto
+      fijo, y una lista cerrada aquí dejaría fuera la mitad de los casos. */
+  categoria?: string
 }
 
 /** Una deuda que se paga en mensualidades fijas y se acaba: los muebles a
@@ -85,6 +90,8 @@ export type Prestamo = {
   diaPago: number
   /** Cuando está, la deuda es a plazos y tiene fecha de término. */
   plazos?: Plazos
+  /** Ver el comentario en `Tarjeta.categoria`. */
+  categoria?: string
 }
 
 export type Fijo = {
@@ -112,6 +119,8 @@ export type Meta = {
   ahorrado: number
   aportacion: number
   diaPago: number
+  /** Ver el comentario en `Tarjeta.categoria`. */
+  categoria?: string
 }
 
 export type Datos = {
@@ -148,6 +157,12 @@ export function leerDatos(crudo: unknown): Datos | null {
   const num = (v: unknown, pordefecto = 0) => (typeof v === 'number' && isFinite(v) ? v : pordefecto)
   const texto = (v: unknown, pordefecto = '') => (typeof v === 'string' ? v : pordefecto)
   const lista = <T,>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : [])
+  // '' y "   " no son una categoría: son el campo vacío. Guardar la una o la
+  // otra haría que `categoriasUsadas` ofreciera una sugerencia en blanco.
+  const categoria = (v: unknown): string | undefined => {
+    const t = typeof v === 'string' ? v.trim() : ''
+    return t || undefined
+  }
 
   const p = (d.perfil ?? {}) as Partial<Perfil>
   return {
@@ -174,6 +189,7 @@ export function leerDatos(crudo: unknown): Datos | null {
       diaCorte: Math.min(31, Math.max(1, num(t.diaCorte, 1))),
       diasParaPagar: num(t.diasParaPagar, 20),
       pagoMensual: num(t.pagoMensual),
+      categoria: categoria(t.categoria),
     })),
     prestamos: lista<Prestamo>(d.prestamos).map((p2) => ({
       id: texto(p2.id) || nuevoId(),
@@ -183,6 +199,7 @@ export function leerDatos(crudo: unknown): Datos | null {
       pagoMensual: num(p2.pagoMensual),
       diaPago: Math.min(31, Math.max(1, num(p2.diaPago, 1))),
       plazos: leerPlazos(p2.plazos),
+      categoria: categoria(p2.categoria),
     })),
     fijos: lista<Fijo>(d.fijos).map((f) => ({
       id: texto(f.id) || nuevoId(),
@@ -203,8 +220,28 @@ export function leerDatos(crudo: unknown): Datos | null {
       ahorrado: num(m.ahorrado),
       aportacion: num(m.aportacion),
       diaPago: Math.min(31, Math.max(1, num(m.diaPago, 1))),
+      categoria: categoria(m.categoria),
     })),
   }
+}
+
+/** Las categorías que ya se usaron en una tarjeta, un préstamo o una meta,
+    sin repetir — la lista «dinámica»: crece con lo que el usuario escribe,
+    no con un catálogo que alguien tuvo que adivinar de antemano. Las tres
+    comparten la misma bolsa a propósito: así una tarjeta departamental y el
+    préstamo que le sigue, o el ahorro que junta para pagarlo, pueden llevar
+    la misma etiqueta («Auto», «Boda») y leerse como una sola cosa aunque
+    vivan en listas distintas. */
+export function categoriasUsadas(datos: Datos): string[] {
+  const vistas = new Set<string>()
+  for (const c of [
+    ...datos.tarjetas.map((t) => t.categoria),
+    ...datos.prestamos.map((p) => p.categoria),
+    ...datos.metas.map((m) => m.categoria),
+  ]) {
+    if (c) vistas.add(c)
+  }
+  return [...vistas].sort((a, b) => a.localeCompare(b, 'es'))
 }
 
 /** Los plazos entran enteros o no entran. Un bloque a medias —con las

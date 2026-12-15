@@ -55,8 +55,8 @@ export function proyeccionMensual(datos: Datos, ref = hoy(), topeMeses = 24) {
     distingue el Resumen—, así que una tarjeta que debe más que el coche
     tiene que salir primero. */
 export function repartoDeDeuda(datos: Datos, ref = hoy()) {
-  const prestamos = datos.prestamos.map((p) => ({ id: p.id, nombre: p.nombre, falta: saldoDe(p, ref) }))
-  const tarjetas = datos.tarjetas.map((t) => ({ id: t.id, nombre: t.nombre, falta: t.saldo }))
+  const prestamos = datos.prestamos.map((p) => ({ id: p.id, nombre: p.nombre, categoria: p.categoria, falta: saldoDe(p, ref) }))
+  const tarjetas = datos.tarjetas.map((t) => ({ id: t.id, nombre: t.nombre, categoria: t.categoria, falta: t.saldo }))
   return [...prestamos, ...tarjetas]
     .filter((d) => d.falta > 0)
     .sort((a, b) => b.falta - a.falta)

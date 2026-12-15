@@ -2,6 +2,31 @@
 
 Qué entró y qué salió en cada versión.
 
+## 2.2.0 — 2026-12-14
+
+Separar tarjeta de préstamo no bastaba: dentro de «Préstamos» seguía sin
+haber forma de decir a qué pertenece cada deuda (el coche, una tarjeta
+departamental, lo que sea).
+
+### Entró
+
+- **Categoría libre en tarjetas, préstamos y metas**: un campo de texto con
+  autocompletar que sugiere lo que ya usaste en CUALQUIERA de los tres, así
+  que un préstamo y la meta de ahorro que le corresponde pueden llevar la
+  misma etiqueta («Auto») y leerse como una sola cosa aunque vivan en listas
+  distintas. Se ve como etiqueta junto al nombre en Resumen, Pagos y
+  Estadísticas. `CampoCategoria`, en `shared/ui/`.
+- `categoriasUsadas(datos)`: la bolsa de etiquetas ya usadas, en
+  `shared/almacen/datos.ts` — no hay catálogo que mantener, lo arma el uso.
+
+### Corrigió
+
+- **El desplegable de sugerencias se cerraba solo al escribir**: el campo
+  pasaba el valor tecleado de vuelta al `value` controlado del autocompletar
+  en cada tecla, y MUI cierra el menú en cuanto ese valor cambia por fuera.
+  Ahora lo tecleado vive en un estado propio y sólo se avisa al elegir una
+  opción o al salir del campo.
+
 ## 2.1.0 — 2026-12-14
 
 Tarjeta y préstamo dejan de verse como un solo cajón de «Deudas»: hasta ahora

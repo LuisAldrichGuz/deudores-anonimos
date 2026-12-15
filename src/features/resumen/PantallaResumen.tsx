@@ -144,7 +144,7 @@ export default function PantallaResumen() {
             <Stack divider={<Divider />} spacing={2.5}>
               {g.filas.map((c) => (
                 <FilaDeDeuda key={c.id} nombre={c.nombre} monto={c.monto}
-                  prestamo={c.prestamo} corte={v.corte} />
+                  prestamo={c.prestamo} categoria={c.categoria} corte={v.corte} />
               ))}
             </Stack>
           </CardContent>

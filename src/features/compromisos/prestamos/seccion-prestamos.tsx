@@ -1,5 +1,6 @@
 import Card from '@mui/material/Card'
 import CardContent from '@mui/material/CardContent'
+import Chip from '@mui/material/Chip'
 import FormControlLabel from '@mui/material/FormControlLabel'
 import IconButton from '@mui/material/IconButton'
 import Stack from '@mui/material/Stack'
@@ -11,11 +12,13 @@ import AccountBalanceRounded from '@mui/icons-material/AccountBalanceRounded'
 import EditRounded from '@mui/icons-material/EditRounded'
 
 import type { Prestamo } from '../../../shared/almacen/datos'
-import { nuevoId } from '../../../shared/almacen/datos'
+import { categoriasUsadas, nuevoId } from '../../../shared/almacen/datos'
+import { useAlmacen } from '../../../shared/almacen/Almacen'
 import { mesesParaLiquidar } from '../../../shared/finanzas/amortizacion'
 import { avanceDe, importeDePago, pagoMensualDe } from '../../../shared/finanzas/plazos'
 import { sumarMeses, textoFecha } from '../../../shared/finanzas/fechas'
 import { pesos, porcentaje, textoDuracion } from '../../../shared/formato/moneda'
+import { CampoCategoria } from '../../../shared/ui/CampoCategoria'
 import { Medidor } from '../../../shared/ui/Medidor'
 import { CampoDinero, CampoDiaDelMes, CampoPorcentaje } from '../../../shared/ui/CamposNumericos'
 import { RejillaDePagos } from '../../../shared/ui/RejillaDePagos'
@@ -29,13 +32,17 @@ function FichaPrestamo({ item, alEditar }: { item: Prestamo; alEditar: () => voi
     // Una deuda pagada sigue siendo útil de ver, pero no compite con las vivas.
     <Card sx={terminada ? { opacity: .55 } : undefined}>
       <CardContent>
-        <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 2 }}>
+        <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: item.categoria ? 1 : 2 }}>
           <Typography variant="h6" sx={{ flex: 1, minWidth: 0 }} noWrap>{item.nombre}</Typography>
           <Typography variant="h6" className="cifras">
             {pesos(item.plazos ? item.plazos.total : item.saldo)}
           </Typography>
           <IconButton onClick={alEditar} aria-label={`Editar ${item.nombre}`}><EditRounded /></IconButton>
         </Stack>
+
+        {item.categoria && (
+          <Chip size="small" label={item.categoria} sx={{ mb: 2 }} />
+        )}
 
         {avance && item.plazos ? (
           <>
@@ -116,10 +123,14 @@ function FormularioPrestamo({ valor, alCambiar }: {
     }
   }
 
+  const { datos } = useAlmacen()
+
   return (
     <>
       <TextField label="Nombre" value={valor.nombre} autoFocus
         onChange={(e) => alCambiar((p) => ({ ...p, nombre: e.target.value }))} />
+      <CampoCategoria valor={valor.categoria} sugerencias={categoriasUsadas(datos)}
+        alCambiar={(categoria) => alCambiar((p) => ({ ...p, categoria }))} />
 
       <FormControlLabel
         label="Pagos fijos"

@@ -1,5 +1,6 @@
 import Card from '@mui/material/Card'
 import CardContent from '@mui/material/CardContent'
+import Chip from '@mui/material/Chip'
 import IconButton from '@mui/material/IconButton'
 import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
@@ -8,9 +9,11 @@ import SavingsRounded from '@mui/icons-material/SavingsRounded'
 import EditRounded from '@mui/icons-material/EditRounded'
 
 import type { Meta } from '../../../shared/almacen/datos'
-import { nuevoId } from '../../../shared/almacen/datos'
+import { categoriasUsadas, nuevoId } from '../../../shared/almacen/datos'
+import { useAlmacen } from '../../../shared/almacen/Almacen'
 import { sumarMeses, textoFecha } from '../../../shared/finanzas/fechas'
 import { pesos, textoDuracion } from '../../../shared/formato/moneda'
+import { CampoCategoria } from '../../../shared/ui/CampoCategoria'
 import { Medidor } from '../../../shared/ui/Medidor'
 import { CampoDinero, CampoDiaDelMes } from '../../../shared/ui/CamposNumericos'
 import type { DefinicionSeccion } from '../SeccionCrud'
@@ -22,10 +25,12 @@ function FichaMeta({ item, alEditar }: { item: Meta; alEditar: () => void }) {
   return (
     <Card>
       <CardContent>
-        <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 2 }}>
+        <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: item.categoria ? 1 : 2 }}>
           <Typography variant="h6" sx={{ flex: 1, minWidth: 0 }} noWrap>{item.nombre}</Typography>
           <IconButton onClick={alEditar} aria-label={`Editar ${item.nombre}`}><EditRounded /></IconButton>
         </Stack>
+
+        {item.categoria && <Chip size="small" label={item.categoria} sx={{ mb: 2 }} />}
 
         <Medidor
           izquierda={`Apartas ${pesos(item.aportacion)} el día ${item.diaPago}`}
@@ -51,10 +56,14 @@ export const SECCION_METAS: DefinicionSeccion<Meta> = {
   vacio: { titulo: 'Sin metas de ahorro' },
   nuevo: () => ({ id: nuevoId(), nombre: '', objetivo: 0, ahorrado: 0, aportacion: 0, diaPago: 1 }),
   Ficha: FichaMeta,
-  Formulario: ({ valor, alCambiar }) => (
+  Formulario: ({ valor, alCambiar }) => {
+    const { datos } = useAlmacen()
+    return (
     <>
       <TextField label="Nombre" value={valor.nombre} autoFocus
         onChange={(e) => alCambiar((m) => ({ ...m, nombre: e.target.value }))} />
+      <CampoCategoria valor={valor.categoria} sugerencias={categoriasUsadas(datos)}
+        alCambiar={(categoria) => alCambiar((m) => ({ ...m, categoria }))} />
       <CampoDinero etiqueta="Cuánto quieres juntar" valor={valor.objetivo}
         alCambiar={(n) => alCambiar((m) => ({ ...m, objetivo: n }))} />
       <CampoDinero etiqueta="Cuánto llevas" valor={valor.ahorrado}
@@ -64,6 +73,7 @@ export const SECCION_METAS: DefinicionSeccion<Meta> = {
       <CampoDiaDelMes etiqueta="Día en que lo apartas" valor={valor.diaPago}
         alCambiar={(n) => alCambiar((m) => ({ ...m, diaPago: n }))} />
     </>
-  ),
+    )
+  },
   valido: (m) => m.nombre.trim().length > 0 && m.objetivo > 0,
 }

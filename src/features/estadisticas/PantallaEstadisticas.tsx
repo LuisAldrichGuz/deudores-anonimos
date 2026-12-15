@@ -175,7 +175,12 @@ export default function PantallaEstadisticas() {
               {s.reparto.slice(0, 5).map((d, i) => (
                 <Stack key={d.id} direction="row" spacing={1.25} sx={{ alignItems: 'center' }}>
                   <Box sx={{ width: 8, height: 8, borderRadius: .5, flexShrink: 0, bgcolor: TONOS[i % TONOS.length] }} />
-                  <Typography variant="body2" noWrap sx={{ flex: 1, minWidth: 0 }}>{d.nombre}</Typography>
+                  <Stack direction="row" spacing={1} sx={{ alignItems: 'baseline', flex: 1, minWidth: 0 }}>
+                    <Typography variant="body2" noWrap sx={{ minWidth: 0 }}>{d.nombre}</Typography>
+                    {d.categoria && (
+                      <Typography variant="caption" color="text.disabled" noWrap>{d.categoria}</Typography>
+                    )}
+                  </Stack>
                   <Typography variant="body2" className="cifras" color="text.secondary">{pesos(d.falta)}</Typography>
                 </Stack>
               ))}

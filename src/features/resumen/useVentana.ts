@@ -42,9 +42,15 @@ export function useVentana(datos: Datos) {
       if (previo) previo.monto += e.monto
       else suma.set(e.origenId, { nombre: e.nombre, monto: e.monto, grupo: GRUPO_DE[e.tipo] })
     }
-    const conceptos = [...suma].map(([id, v]) => ({
-      id, ...v, prestamo: datos.prestamos.find((p) => p.id === id),
-    }))
+    // La categoría viaja con el concepto para que la portada pueda enseñarla
+    // junto al monto — es la misma etiqueta que se puso al editar la tarjeta
+    // o el préstamo, buscada por id porque el evento no la trae.
+    const conceptos = [...suma].map(([id, v]) => {
+      const prestamo = datos.prestamos.find((p) => p.id === id)
+      const tarjeta = datos.tarjetas.find((t) => t.id === id)
+      const meta = datos.metas.find((m) => m.id === id)
+      return { id, ...v, prestamo, categoria: prestamo?.categoria ?? tarjeta?.categoria ?? meta?.categoria }
+    })
     return ORDEN
       .map((grupo) => {
         const filas = conceptos.filter((c) => c.grupo === grupo).sort((a, b) => b.monto - a.monto)
